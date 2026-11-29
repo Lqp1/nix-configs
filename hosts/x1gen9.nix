@@ -21,9 +21,8 @@
 
   services.fprintd.enable = true;
   my.fprintMitigation = true;
-  security.pam.services.i3lock.rules.auth.fprintd.args = [ "timeout=7" "max-tries=1" ];
+  security.pam.services.swaylock.rules.auth.fprintd.args = [ "timeout=7" "max-tries=1" ];
 
-  services.xserver.videoDrivers = [ "modesetting" ];
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [
@@ -49,38 +48,6 @@
     device = "/dev/disk/by-uuid/bc191524-604b-40a3-b7e0-ed76c1f22937";
     preLVM = true;
     allowDiscards = true;
-  };
-
-  services.autorandr.ignoreLid = true;
-  services.autorandr.profiles = {
-    "default" = {
-      fingerprint = {
-        "eDP-1" = "00ffffffffffff000e6f041400000000001e0104a51e137803d093a3554d9b240c4f5200000001010101010101010101010101010101353c80a070b02340302036002ebd10000018000000fd00303c4a4a0f010a202020202020000000fe0043534f542054330a2020202020000000fe004d4e453030374a41312d310a200014";
-      };
-      config = {
-        "eDP-1" = { enable = true; primary = true; rate = "60.00"; position = "0x0"; mode = "1920x1200"; gamma = "0.769:0.588:0.435"; };
-      };
-    };
-    "desktop" = {
-      fingerprint = {
-        "DP-3" = "00ffffffffffff003103003400000000011e0103804f21782aee95a3544c99260f5054a54b0081c081809500a9c0b300d1c0714f0101f57c70a0d0a02950302035001e4e3100001a226870a0d0a02950302035001e4e3100001a000000fd0030653ca03c010a202020202020000000fc0050474d3334300a202020202020015f020337f14e010203040507901213145b1f5a5b23097f07830100006a030c001000384220000067d85dc401788003681a000001013065ed44d070a0d0a02950584045001e4e3100001ea448b86861a03250304035001e4e3100001e00000000000000000000000000000000000000000000000000000000000000000000000028";
-        "eDP-1" = "00ffffffffffff000e6f041400000000001e0104a51e137803d093a3554d9b240c4f5200000001010101010101010101010101010101353c80a070b02340302036002ebd10000018000000fd00303c4a4a0f010a202020202020000000fe0043534f542054330a2020202020000000fe004d4e453030374a41312d310a200014";
-      };
-      config = {
-        "DP-3" = { enable = true; primary = true; rate = "60.00"; position = "0x0"; mode = "3440x1440"; gamma = "0.769:0.588:0.435"; };
-        "eDP-1" = { enable = false; };
-      };
-    };
-    "desktop-hdmi" = {
-      fingerprint = {
-        "HDMI-1" = "00ffffffffffff003103003400000000011e0103804f21782aee95a3544c99260f5054a54b0081c081809500a9c0b300d1c0714f0101f57c70a0d0a02950302035001e4e3100001a226870a0d0a02950302035001e4e3100001a000000fd0030413ca024000a202020202020000000fc0050474d3334300a202020202020019c02032ef14d0102030405111213141f105a9023097f07830100006a030c0020003842200000681a000001013041eda448b86861a03250304035001e4e3100001e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e3";
-        "eDP-1" = "00ffffffffffff000e6f041400000000001e0104a51e137803d093a3554d9b240c4f5200000001010101010101010101010101010101353c80a070b02340302036002ebd10000018000000fd00303c4a4a0f010a202020202020000000fe0043534f542054330a2020202020000000fe004d4e453030374a41312d310a200014";
-      };
-      config = {
-        "HDMI-1" = { enable = true; primary = true; rate = "60.00"; position = "0x0"; mode = "3440x1440"; gamma = "0.769:0.588:0.435"; };
-        "eDP-1" = { enable = false; };
-      };
-    };
   };
 
   fileSystems."/" =
@@ -127,5 +94,75 @@
 
   home-manager.users.thomas = {
     programs.git.settings.user.signingkey = "/home/thomas/.ssh/id_ed25519_sk.pub";
+
+    # Dynamic Wayland monitor hotplug profiles.
+    # Uses 100Hz on DP/USB-C (matched by PGM340 EDID description) and 60Hz on HDMI.
+    # Backlight is explicitly zeroed on dock because Intel Tiger Lake i915 + wlroots
+    # can leave eDP-1's backlight lit on a frozen framebuffer when disabled.
+    services.kanshi.settings =
+      let
+        edpOn = "${pkgs.writeShellScript "kanshi-edp-on" ''
+          if [ "$(${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight get 2>/dev/null)" = "0" ]; then
+            ${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight -r || ${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight set 30%
+          fi
+        ''}";
+        edpOff = "${pkgs.writeShellScript "kanshi-edp-off" ''
+          if [ "$(${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight get 2>/dev/null)" != "0" ]; then
+            ${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight -s && ${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight set 0
+          fi
+        ''}";
+      in
+      [
+        {
+          profile = {
+            name = "default";
+            outputs = [
+              {
+                criteria = "eDP-1";
+                status = "enable";
+                mode = "1920x1200@60Hz";
+                position = "0,0";
+              }
+            ];
+            exec = [ edpOn ];
+          };
+        }
+        {
+          profile = {
+            name = "desktop-hdmi";
+            outputs = [
+              {
+                criteria = "HDMI-A-1";
+                status = "enable";
+                mode = "3440x1440@60Hz";
+                position = "0,0";
+              }
+              {
+                criteria = "eDP-1";
+                status = "disable";
+              }
+            ];
+            exec = [ edpOff ];
+          };
+        }
+        {
+          profile = {
+            name = "desktop";
+            outputs = [
+              {
+                criteria = "Beihai Century Joint Innovation Technology Co.,Ltd PGM340 Unknown";
+                status = "enable";
+                mode = "3440x1440@100Hz";
+                position = "0,0";
+              }
+              {
+                criteria = "eDP-1";
+                status = "disable";
+              }
+            ];
+            exec = [ edpOff ];
+          };
+        }
+      ];
   };
 }

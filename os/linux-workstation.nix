@@ -44,6 +44,7 @@ in
 {
   imports = [
     ./linux-base.nix
+    ./linux-wayland.nix
     inputs.home-manager.nixosModules.home-manager
   ];
 
@@ -52,7 +53,7 @@ in
     my.linuxType = lib.mkOption {
       type = lib.types.enum [ "laptop" "desktop" "none" ];
       default = "none";
-      description = "Whether this is a desktop (GNOME + avahi) rather than a laptop (i3)";
+      description = "Whether this is a desktop (GNOME + avahi) rather than a laptop (Sway)";
     };
 
   };
@@ -67,7 +68,7 @@ in
       extraSpecialArgs = { inherit inputs; };
       users.thomas = {
         imports = [ ../home-manager/home.nix ];
-        services.redshift.enable = linuxType == "laptop";
+        services.gammastep.enable = linuxType == "laptop";
       };
     };
 
@@ -98,6 +99,11 @@ in
       gparted
       audacity
       naps2
+      file-roller
+      ristretto
+      libnotify
+      catfish
+      xfconf
     ] ++ lib.optionals (linuxType == "laptop") [ usbguard-select ];
 
     environment.sessionVariables = {
@@ -274,85 +280,9 @@ in
       };
     };
 
-    # Enable the X11 windowing system.
-    services.xserver =
-      {
-        enable = true;
-        xkb.layout = "fr";
-        xkb.options = "eurosign:e,compose:rctrl";
-        desktopManager =
-          {
-            wallpaper.mode = "max";
-            xterm.enable = false;
-          };
-        displayManager =
-          {
-            lightdm = {
-              background = pkgs.nixos-artwork.wallpapers.moonscape.gnomeFilePath;
-              greeters.gtk.enable = true;
-              greeters.gtk.theme.name = "Arc-Dark";
-              greeters.gtk.theme.package = pkgs.arc-theme;
-              greeters.gtk.iconTheme.name = "Papirus-Dark";
-              greeters.gtk.iconTheme.package = pkgs.papirus-icon-theme;
-              greeters.gtk.cursorTheme.name = "material_light_cursors";
-              greeters.gtk.cursorTheme.package = pkgs.material-cursors;
-            };
-          };
-        windowManager.i3 = {
-          enable = true;
-          extraPackages = with pkgs; [
-            xdotool
-            feh
-            arandr
-            i3lock-color
-            xfce4-terminal
-            xfce4-screenshooter
-            file-roller
-            ristretto
-            xclip
-            libnotify
-            catfish
-            xfce4-settings
-            xfce4-power-manager
-            xfce4-clipman-plugin
-            xfconf
-            xfce4-exo
-            snixembed
-            xss-lock
-          ];
-        };
-
-      };
-
+    # Desktop profile uses GNOME + GDM; laptop profile uses Sway + GDM (os/linux-wayland.nix)
     services.desktopManager.gnome.enable = linuxType == "desktop";
-    services.libinput =
-      let
-        opts = {
-          tapping = true;
-          tappingDragLock = false;
-          additionalOptions = ''
-            Option "TappingDrag" "off"
-          '';
-        };
-      in
-      {
-        enable = true;
-        touchpad = opts;
-        mouse = opts;
-      };
-    services.displayManager.defaultSession = lib.mkIf (linuxType == "laptop") "none+i3";
-    services.autorandr.enable = true;
-    services.autorandr.hooks.postswitch = {
-      "reload-wm" = ''
-        ${pkgs.polybar}/bin/polybar-msg cmd restart || true
-        if ! ${pkgs.procps}/bin/pgrep -f i3lock >/dev/null; then
-          [ -x ~/.fehbg ] && ~/.fehbg || true
-          ${pkgs.i3}/bin/i3-msg restart || true
-        fi
-      '';
-    };
-
-    hardware.acpilight.enable = true;
+    services.displayManager.gdm.enable = lib.mkDefault (linuxType == "desktop");
 
     services.pcscd.enable = true;
 

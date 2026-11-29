@@ -13,7 +13,6 @@
   boot.loader.systemd-boot.editor = false;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  services.xserver.videoDrivers = [ "modesetting" ];
   environment.variables.TERMINAL = [ "kitty" ];
   networking.hostName = "thomas-t460";
   networking.useDHCP = lib.mkDefault true;

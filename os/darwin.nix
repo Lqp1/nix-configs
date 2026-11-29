@@ -55,7 +55,7 @@ in
       # ONE AXIS ONLY. This workflow is tabs along a horizontal accordion plus the
       # occasional horizontal split; there are deliberately no vertical bindings, and
       # the normalization settings above stop AeroSpace manufacturing vertical
-      # containers on its own. Mirrored in home-manager/templates/i3.j2.
+      # containers on its own. Mirrored in home-manager/templates/sway.j2.
       #
       # Directional, not dfs-*: --ignore-floating drops floating windows from the dfs
       # sequence, so the key dies while a popup holds focus.

@@ -11,7 +11,8 @@ if len(sys.argv) > 1 and sys.argv[1] == 'left':
 
 
 output = ['🦆']
-if len(i3ipc.Connection().get_tree().scratchpad().leaves()):
+sp = i3ipc.Connection().get_tree().scratchpad()
+if sp and (sp.leaves() or sp.floating_nodes):
     output.append('🐈')
 
 # if /etc/specialisation contains "Powersave", add a battery icon too!

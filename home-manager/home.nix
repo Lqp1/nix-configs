@@ -4,6 +4,7 @@
   imports = [
     ./modules/cli.nix
     ./modules/desktop.nix
+    ./modules/wayland.nix
     ./modules/user.nix
     ./modules/ai.nix
     ./modules/k8s.nix

@@ -1,0 +1,290 @@
+# Sway config file (drop-in Wayland port of home-manager/templates/i3.j2)
+# Enforces the same ONE AXIS ONLY horizontal workflow as i3 & AeroSpace (os/darwin.nix).
+
+# Define leader key
+set $mod Mod4
+
+# Define workspaces (5 workspaces, matching i3)
+set $ws1 "1:internet"
+set $ws2 "2:terminal"
+set $ws3 "3:chat"
+set $ws4 "4:music"
+set $ws5 "5:misc"
+
+# Set colors
+set $color_background "{{ common_ui_color_palette.blue.background }}"
+set $color_surface "{{ common_ui_color_palette.blue.surface }}"
+set $color_surface_alt "{{ common_ui_color_palette.blue.surface_alt }}"
+set $color_focus "{{ common_ui_color_palette.blue.focus }}"
+set $color_text "{{ common_ui_color_palette.neutral.text }}"
+set $color_text_muted "{{ common_ui_color_palette.neutral.muted }}"
+set $color_red "{{ common_ui_color_palette.status.red }}"
+set $color_green "{{ common_ui_color_palette.status.green }}"
+
+# Input configuration (replaces services.xserver.xkb & services.libinput)
+input "type:keyboard" {
+    xkb_layout "fr"
+    xkb_options "eurosign:e,compose:rctrl"
+}
+
+input "type:touchpad" {
+    tap enabled
+    drag disabled
+    drag_lock disabled
+}
+
+# Cursor theme (matches home.pointerCursor material_light_cursors, size 32)
+seat seat0 xcursor_theme material_light_cursors 32
+
+# Wallpaper (prefers ~/.background-image like feh --bg-max, falls back to NixOS moonscape)
+output * bg "{{ wallpaper_path }}" fill
+exec_always sh -c '[ -e "$HOME/.background-image" ] && swaymsg "output * bg \"$HOME/.background-image\" fit {{ common_ui_color_palette.blue.background }}"'
+
+# Some sane configuration
+focus_follows_mouse no
+focus_wrapping force
+focus_on_window_activation smart
+workspace_layout tabbed
+force_display_urgency_hint 500 ms
+
+# Launchers, pickers, info bar, screenshot
+bindsym $mod+colon exec ~/.config/sway/sway-input.sh
+bindsym $mod+Tab exec ~/.config/sway/rofi-window.sh
+bindsym $mod+semicolon exec rofimoji -s neutral --selector rofi --typer wtype
+bindsym $mod+i exec timeout 5 waybar -c ~/.config/waybar/info-config.jsonc -s ~/.config/waybar/info-style.css
+bindsym $mod+Print exec sh -c 'grim -g "$(slurp)" - | wl-copy'
+
+# Dunst notification shortcuts (Wayland clients cannot grab global hotkeys)
+bindsym Ctrl+space exec dunstctl close
+bindsym Ctrl+Shift+space exec dunstctl close-all
+bindsym Ctrl+grave exec dunstctl history-pop
+bindsym Ctrl+Shift+period exec dunstctl context
+
+# Disable mouse scrolls on titlebars
+bindsym button4 nop
+bindsym button5 nop
+
+# Font for window titles
+font pango:Noto Sans Mono 12
+
+# Use Mouse+$mod to drag floating windows to their wanted position
+floating_modifier $mod normal
+
+# Share other screen
+bindsym $mod+Shift+w move workspace to output right
+bindsym $mod+Shift+p move container to output right
+
+# Use scratchpad
+bindsym $mod+Shift+u move scratchpad
+bindsym $mod+u scratchpad show
+
+# Start a terminal
+bindsym $mod+Return exec kitty
+
+# Kill focused window
+bindsym $mod+Shift+q kill
+
+# Use rofi to start apps
+bindsym $mod+d exec rofi -show drun
+
+# ONE AXIS ONLY. This workflow is tabs plus the occasional horizontal split, so
+# every vertical binding is deliberately absent: no focus/move up-down, no split v,
+# no stacking layout. Mirrors home-manager/templates/i3.j2 and os/darwin.nix (AeroSpace).
+
+# Change focus
+bindsym $mod+l focus right
+bindsym $mod+Left focus left
+bindsym $mod+Right focus right
+
+# Focus next container, fast switch on AZERTY (² key)
+bindsym $mod+twosuperior focus right
+
+# Move focused window
+bindsym $mod+Shift+l move right
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Right move right
+
+# Split in horizontal orientation
+bindsym $mod+h split h
+
+# Enter fullscreen mode for the focused container
+bindsym $mod+f fullscreen toggle
+
+# Change container layout (tabbed, horizontal split only)
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout splith
+
+# Toggle tiling / floating & sticky
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+Shift+s sticky toggle
+
+# Change focus between tiling / floating windows
+bindsym $mod+space focus mode_toggle
+
+# Focus parent / child container
+bindsym $mod+a focus parent
+bindsym $mod+q focus child
+
+# Switch to workspace (AZERTY top row)
+bindsym $mod+ampersand workspace $ws1
+bindsym $mod+eacute workspace $ws2
+bindsym $mod+quotedbl workspace $ws3
+bindsym $mod+apostrophe workspace $ws4
+bindsym $mod+parenleft workspace $ws5
+
+# Move focused container to workspace (--to-code matches physical top-row 1..5 cleanly on AZERTY)
+bindsym --to-code $mod+Shift+1 move container to workspace $ws1
+bindsym --to-code $mod+Shift+2 move container to workspace $ws2
+bindsym --to-code $mod+Shift+3 move container to workspace $ws3
+bindsym --to-code $mod+Shift+4 move container to workspace $ws4
+bindsym --to-code $mod+Shift+5 move container to workspace $ws5
+
+# PulseAudio / PipeWire volume controls (--locked keeps them active on lockscreen)
+bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym --locked XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym --locked XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+
+# Music control (Spotify MPRIS)
+bindsym --locked XF86AudioPlay exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
+bindsym --locked XF86AudioPause exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
+bindsym --locked XF86AudioStop exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Stop
+bindsym --locked XF86AudioNext exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Next
+bindsym --locked XF86AudioPrev exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Previous
+
+# Screen brightness controls
+bindsym --locked XF86MonBrightnessUp exec brightnessctl set +10%
+bindsym --locked XF86MonBrightnessDown exec brightnessctl set 10%-
+
+# Screen locking
+bindsym --locked XF86ScreenSaver exec loginctl lock-session
+
+# Resize mode (arrow keys + AeroSpace h/j/k/l)
+bindsym $mod+r mode "resize"
+mode "resize" {
+    bindsym Left resize shrink width 10 px or 10 ppt
+    bindsym Down resize grow height 10 px or 10 ppt
+    bindsym Up resize shrink height 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
+
+    bindsym h resize shrink width 10 px or 10 ppt
+    bindsym j resize grow height 10 px or 10 ppt
+    bindsym k resize shrink height 10 px or 10 ppt
+    bindsym l resize grow width 10 px or 10 ppt
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+
+# Power / session mode
+bindsym $mod+Shift+e mode "power"
+mode "power" {
+    # Exit sway (logs out of Wayland session)
+    bindsym q exit
+    # Poweroff
+    bindsym e exec systemctl poweroff
+    # Reboot
+    bindsym b exec systemctl reboot
+    # Sleep
+    bindsym s mode "default"; exec systemctl suspend
+    # Lock
+    bindsym x mode "default"; exec loginctl lock-session
+    # Reload Sway configuration
+    bindsym c mode "default"; reload
+    # Restart Waybar + reload Sway config (Sway cannot restart compositor in-place)
+    bindsym r mode "default"; exec systemctl --user restart waybar.service; reload
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+
+default_border pixel 3
+
+# Theming
+# class                 border             backgr.            text              indicator    child_border
+client.focused          $color_focus       $color_focus       $color_background $color_green $color_focus
+client.focused_inactive $color_surface_alt $color_surface_alt $color_text       $color_green $color_surface_alt
+client.unfocused        $color_surface     $color_surface     $color_text_muted $color_green $color_surface
+client.urgent           $color_red         $color_red         $color_text       $color_green $color_red
+client.placeholder      $color_surface     $color_background  $color_text       $color_green $color_background
+
+# Floating window rules (both Wayland app_id and XWayland class)
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="bubble"] floating enable
+for_window [window_role="task_dialog"] floating enable
+for_window [window_role="Preferences"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [window_type="menu"] floating enable
+for_window [class="Gnome-pomodoro"] floating enable
+for_window [app_id="org.keepassxc.KeePassXC"] floating enable, sticky enable
+for_window [class="KeePassXC"] floating enable, sticky enable
+for_window [app_id="(?i)blueman"] floating enable
+for_window [class="(?i)blueman"] floating enable
+for_window [app_id="(?i)pinentry"] floating enable
+for_window [class="(?i)pinentry"] floating enable
+for_window [app_id="(?i)nm-connection-editor"] floating enable
+for_window [class="(?i)nm-connection-editor"] floating enable
+for_window [title="^zoom$" class="[zoom]*"] floating enable
+for_window [app_id="org.pulseaudio.pavucontrol"] floating enable, move position cursor
+for_window [class="(?i)pavucontrol"] floating enable, move position cursor
+for_window [app_id="wdisplays"] floating enable
+for_window [instance="__scratchpad"] floating enable, resize set 900 px 500 px, move position center
+for_window [instance="__nmtui"] floating enable
+
+# Workspace assignments (both Wayland app_id and XWayland class)
+# Browser
+assign [app_id="(?i)firefox"]       $ws1
+assign [class="(?i)firefox"]        $ws1
+assign [app_id="(?i)chromium"]      $ws1
+assign [class="(?i)chromium"]       $ws1
+assign [app_id="(?i)google-chrome"] $ws1
+assign [class="(?i)google-chrome"]  $ws1
+
+# Terminal
+assign [app_id="(?i)emacs"]         $ws2
+assign [class="(?i)emacs"]          $ws2
+assign [app_id="(?i)kitty"]         $ws2
+assign [class="(?i)kitty"]          $ws2
+assign [app_id="(?i).*terminal.*"]  $ws2
+assign [class="(?i).*terminal.*"]   $ws2
+
+# Chat
+assign [app_id="(?i)zoom"]          $ws3
+assign [class="(?i)zoom"]           $ws3
+assign [app_id="(?i)discord"]       $ws3
+assign [class="(?i)discord"]        $ws3
+assign [app_id="(?i)slack"]         $ws3
+assign [class="(?i)slack"]          $ws3
+
+# Music
+assign [app_id="(?i)spotify"]       $ws4
+assign [class="(?i)spotify"]        $ws4
+for_window [class="Spotify"] move to workspace $ws4
+
+# Other
+assign [class="(?i)steam"]          $ws5
+
+# Drafted Nerd Font window title icons (Sway does not support i3's title_window_icon)
+for_window [app_id="(?i)emacs"] title_format "<tt></tt><span> 🐃 </span><tt> </tt>%title"
+for_window [class="(?i)emacs"] title_format "<tt></tt><span> 🐃 </span><tt> </tt>%title"
+for_window [app_id="(?i)kitty"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.status.green }}' background='{{ common_ui_color_palette.blue.background }}'>  </span><tt> </tt>%title"
+for_window [app_id="(?i)firefox"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.status.deep_orange }}'> 🦊 </span><tt> </tt>%title"
+for_window [app_id="(?i)chromium"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.blue.base }}'> 🌍 </span><tt> </tt>%title"
+for_window [app_id="(?i)google-chrome"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.blue.base }}'> 🌍 </span><tt> </tt>%title"
+for_window [app_id="(?i)slack"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.neutral.text }}'>  </span><tt> </tt>%title"
+for_window [class="(?i)slack"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.neutral.text }}'>  </span><tt> </tt>%title"
+for_window [app_id="(?i)discord"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.neutral.text }}'> 💬 </span><tt> </tt>%title"
+for_window [class="(?i)discord"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.neutral.text }}'> 💬 </span><tt> </tt>%title"
+for_window [class="(?i)zoom"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.neutral.text }}'> 📺️ </span><tt> </tt>%title"
+for_window [app_id="(?i)spotify"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.blue.base }}'> 🎶 </span><tt> </tt>%title"
+for_window [class="(?i)spotify"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.blue.base }}'> 🎶 </span><tt> </tt>%title"
+for_window [app_id="libreoffice-writer"] title_format "<tt></tt><span background='{{ common_ui_color_palette.blue.surface }}' foreground='{{ common_ui_color_palette.neutral.soft }}'>  </span><tt> </tt>%title"
+for_window [app_id="libreoffice-calc"] title_format "<tt></tt><span background='{{ common_ui_color_palette.blue.surface }}' foreground='{{ common_ui_color_palette.status.light_green }}'>  </span><tt> </tt>%title"
+for_window [app_id="libreoffice-impress"] title_format "<tt></tt><span background='{{ common_ui_color_palette.blue.surface }}' foreground='{{ common_ui_color_palette.status.red }}'>  </span><tt> </tt>%title"
+for_window [app_id="org.keepassxc.KeePassXC"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.blue.base }}'> 🔐 </span><tt> </tt>%title"
+for_window [app_id="thunar"] title_format "<tt></tt><span foreground='{{ common_ui_color_palette.blue.base }}'> 📁 </span><tt> </tt>%title"
+
+# Allow root-launched XWayland GUI apps (gparted, gsmartcontrol via pkexec)
+exec xhost +SI:localuser:root
+
+include /etc/sway/config.d/*

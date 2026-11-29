@@ -1,63 +1,7 @@
 { config, pkgs, lib, inputs, ... }:
 
 let
-  templateFile = path: vars:
-    let
-      names = builtins.attrNames vars;
-      placeholders = map (name: "{{ " + name + " }}") names;
-      values = map (name: toString vars.${name}) names;
-    in
-    lib.replaceStrings placeholders values (builtins.readFile path);
-
-  templateVars = {
-    "common_ui_color_palette.blue.background" = "#002028";
-    "common_ui_color_palette.blue.surface" = "#073642";
-    "common_ui_color_palette.blue.surface_alt" = "#0A4555";
-    "common_ui_color_palette.blue.dark" = "#1565C0";
-    "common_ui_color_palette.blue.base" = "#1E88E5";
-    "common_ui_color_palette.blue.focus" = "#42A5F5";
-    "common_ui_color_palette.blue.focus_light" = "#90CAF9";
-    "common_ui_color_palette.blue.focus_alt" = "#64B5F6";
-    "common_ui_color_palette.blue.light" = "#039BE5";
-    "common_ui_color_palette.neutral.text" = "#F6FBFF";
-    "common_ui_color_palette.neutral.muted" = "#93A1A1";
-    "common_ui_color_palette.neutral.soft" = "#D6EAF8";
-    "common_ui_color_palette.neutral.grey" = "#757575";
-    "common_ui_color_palette.neutral.blue_gray" = "#546E7A";
-    "common_ui_color_palette.accent.mode" = "#E60053";
-    "common_ui_color_palette.accent.pink" = "#D81B60";
-    "common_ui_color_palette.accent.purple" = "#8E24AA";
-    "common_ui_color_palette.accent.deep_purple" = "#5E35B1";
-    "common_ui_color_palette.accent.indigo" = "#3949AB";
-    "common_ui_color_palette.accent.cyan" = "#00ACC1";
-    "common_ui_color_palette.accent.teal" = "#00897B";
-    "common_ui_color_palette.accent.brown" = "#6D4C41";
-    "common_ui_color_palette.status.red" = "#E53935";
-    "common_ui_color_palette.status.red_urgent" = "#EF5350";
-    "common_ui_color_palette.status.green" = "#43A047";
-    "common_ui_color_palette.status.light_green" = "#7CB342";
-    "common_ui_color_palette.status.lime" = "#C0CA33";
-    "common_ui_color_palette.status.yellow" = "#FDD835";
-    "common_ui_color_palette.status.amber" = "#FFB300";
-    "common_ui_color_palette.status.orange" = "#FB8C00";
-    "common_ui_color_palette.status.deep_orange" = "#F4511E";
-    "common_ui_color_palette.terminal.foreground" = "#D6EAF8";
-    "common_ui_color_palette.terminal.red" = "#DC322F";
-    "common_ui_color_palette.terminal.green" = "#859900";
-    "common_ui_color_palette.terminal.yellow" = "#B58900";
-    "common_ui_color_palette.terminal.magenta" = "#D33682";
-    "common_ui_color_palette.terminal.cyan" = "#2AA198";
-    "common_ui_color_palette.terminal.white" = "#C6D8E0";
-    "common_ui_color_palette.terminal.orange" = "#CB4B16";
-    "common_ui_color_palette.terminal.muted_green" = "#586E75";
-    "common_ui_color_palette.terminal.muted_yellow" = "#657B83";
-    "common_ui_color_palette.terminal.bright_white" = "#DDEAF0";
-    "common_ui_color_palette.terminal.violet" = "#6C71C4";
-    "common_ui_color_palette.shadow.opacity" = "0.35";
-    "common_ui_color_palette.shadow.red" = "0.00";
-    "common_ui_color_palette.shadow.green" = "0.07";
-    "common_ui_color_palette.shadow.blue" = "0.10";
-  };
+  inherit (import ./palette.nix { inherit lib; }) templateVars;
 in
 {
   fonts.fontconfig.enable = true;
@@ -75,35 +19,20 @@ in
     spotify
   ];
 
-  # Native Home Manager Window Manager & Bar configuration
-  xsession.windowManager.i3 = {
-    enable = pkgs.stdenv.isLinux;
-    config = null;
-    extraConfig = templateFile ../templates/i3.j2 templateVars;
-  };
-
-  services.polybar = {
-    enable = pkgs.stdenv.isLinux;
-    package = pkgs.polybar.override {
-      i3Support = true;
-      pulseSupport = true;
-    };
-    script = "polybar main &";
-    extraConfig = templateFile ../templates/polybar.ini.j2 templateVars;
-  };
-
-  # Native Home Manager services/programs configs replacing templates
+  # Native Home Manager notification daemon (Wayland native; shortcuts bound via dunstctl in Sway)
   services.dunst = {
     enable = pkgs.stdenv.isLinux;
     settings = {
       global = {
         monitor = 0;
         follow = "keyboard";
-        geometry = "300x5-30+20";
+        width = 300;
+        height = "(0, 300)";
+        origin = "top-right";
+        offset = "(30, 20)";
         indicate_hidden = true;
         shrink = false;
         transparency = 0;
-        notification_height = 0;
         separator_height = 2;
         padding = 8;
         horizontal_padding = 8;
@@ -133,22 +62,13 @@ in
         always_run_script = true;
         title = "Dunst";
         class = "Dunst";
-        startup_notification = false;
-        verbosity = "mesg";
         corner_radius = 5;
-        force_xinerama = false;
         mouse_left_click = "close_current";
         mouse_middle_click = "close_all";
         mouse_right_click = "do_action";
       };
       experimental = {
         per_monitor_dpi = false;
-      };
-      shortcuts = {
-        close = "ctrl+space";
-        close_all = "ctrl+shift+space";
-        history = "ctrl+grave";
-        context = "ctrl+shift+period";
       };
       urgency_low = {
         background = templateVars."common_ui_color_palette.blue.background";
@@ -165,62 +85,6 @@ in
         foreground = templateVars."common_ui_color_palette.neutral.text";
         frame_color = templateVars."common_ui_color_palette.status.red_urgent";
         timeout = 0;
-      };
-    };
-  };
-
-  services.picom = {
-    enable = pkgs.stdenv.isLinux;
-    backend = "xrender";
-    vSync = true;
-    shadow = true;
-    shadowExclude = [
-      "name = 'Notification'"
-      "_GTK_FRAME_EXTENTS@:c"
-      "class_g = 'i3-frame'"
-      "_NET_WM_STATE@:32a *= '_NET_WM_STATE_HIDDEN'"
-      "_NET_WM_STATE@:32a *= '_NET_WM_STATE_STICKY'"
-      "!I3_FLOATING_WINDOW@:c"
-    ];
-    fade = false;
-    fadeDelta = 7;
-    fadeSteps = [ 0.05 0.05 ];
-    settings = {
-      shadow-radius = 12;
-      shadow-offset-x = -4;
-      shadow-offset-y = 4;
-      shadow-opacity = templateVars."common_ui_color_palette.shadow.opacity";
-      shadow-red = templateVars."common_ui_color_palette.shadow.red";
-      shadow-green = templateVars."common_ui_color_palette.shadow.green";
-      shadow-blue = templateVars."common_ui_color_palette.shadow.blue";
-      shadow-ignore-shaped = true;
-      blur-background = false;
-      blur-background-fixed = true;
-      blur-kern = "7x7box";
-      blur-background-exclude = [
-        "class_g = 'i3-frame'"
-        "window_type = 'dock'"
-        "window_type = 'desktop'"
-        "_GTK_FRAME_EXTENTS@:c"
-      ];
-      inactive-opacity-override = true;
-      mark-wmwin-focused = true;
-      mark-ovredir-focused = true;
-      use-ewmh-active-win = true;
-      detect-rounded-corners = true;
-      detect-client-opacity = true;
-      dbe = false;
-      glx-copy-from-front = false;
-      unredir-if-possible = false;
-      focus-exclude = [ ];
-      detect-transient = true;
-      detect-client-leader = true;
-      invert-color-include = [ ];
-      wintypes = {
-        tooltip = { fade = true; shadow = false; opacity = 1.0; focus = true; };
-        normal = { fade = true; shadow = true; opacity = 1.0; focus = true; };
-        dock = { shadow = false; };
-        dnd = { shadow = false; };
       };
     };
   };
@@ -515,27 +379,10 @@ in
       };
   };
 
-  services.redshift = {
-    enable = lib.mkDefault pkgs.stdenv.isLinux;
-    provider = "manual";
-    latitude = 48.86;
-    longitude = 2.3333;
-    temperature = {
-      day = 5500;
-      night = 3500;
-    };
-    settings = {
-      redshift = {
-        gamma = 0.8;
-        transition = 1;
-        "adjustment-method" = "randr";
-      };
-    };
-  };
-
   home.pointerCursor = lib.mkIf pkgs.stdenv.isLinux {
     name = "material_light_cursors";
     package = pkgs.material-cursors;
+    # Keep x11 cursor theme for XWayland apps alongside GTK
     x11.enable = true;
     gtk.enable = true;
   };
@@ -553,40 +400,6 @@ in
     substituteInPlace $out/kitty-hintsconfig.py \
       --replace "'/run/current-system/sw/bin/python'" "'${pkgs.python3.withPackages (ps: [ ps.pyyaml ])}/bin/python'"
   '';
-
-  # Custom script for polybar custom module
-  xdg.configFile."polybar/custom" = {
-    source = ../templates/polybar-custom;
-    executable = true;
-  };
-
-  # Autostart script for i3 (excluding systemd-managed applets)
-  xdg.configFile."i3/autostart.sh" = {
-    text = ''
-      #!/usr/bin/env bash
-      # i3 Autostart Programs
-      snixembed --fork
-      blueman-applet &
-      xfce4-clipman &
-      hp-systray &
-      tailscale systray &
-    '';
-    executable = true;
-  };
-
-  # Lock screen wrapper script using i3lock-color
-  xdg.configFile."i3/lock.sh" = {
-    text = templateFile ../templates/lock.sh.j2 templateVars;
-    executable = true;
-  };
-
-  # Systemd user targets
-  systemd.user.targets.i3-session = lib.mkIf pkgs.stdenv.isLinux {
-    Unit = {
-      Description = "i3 session";
-      BindsTo = [ "graphical-session.target" ];
-    };
-  };
 
   # GTK theme configuration
   gtk = lib.mkIf pkgs.stdenv.isLinux {
@@ -679,7 +492,7 @@ in
           <icon>edit-copy</icon>
           <name>Copy Path</name>
           <unique-id>copy-file-path</unique-id>
-          <command>sh -c 'echo -n "$*" | xclip -selection clipboard' _ %F</command>
+          <command>sh -c 'wl-copy -n -- "$*"' _ %F</command>
           <description>Copy absolute path of selected file(s) to clipboard</description>
           <patterns>*</patterns>
           <directories/>
@@ -693,7 +506,7 @@ in
           <icon>dialog-password</icon>
           <name>Compute SHA-256</name>
           <unique-id>compute-sha256</unique-id>
-          <command>sh -c 'sha=$(sha256sum "$1" | cut -d" " -f1); echo -n "$sha" | xclip -selection clipboard; notify-send -a Thunar "SHA-256 Checksum" "$sha"' _ %f</command>
+          <command>sh -c 'sha=$(sha256sum "$1" | cut -d" " -f1); wl-copy -n -- "$sha"; notify-send -a Thunar "SHA-256 Checksum" "$sha"' _ %f</command>
           <description>Compute SHA-256 checksum and copy to clipboard</description>
           <patterns>*</patterns>
           <audio-files/>
