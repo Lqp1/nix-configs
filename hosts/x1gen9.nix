@@ -21,7 +21,6 @@
 
   services.fprintd.enable = true;
   my.fprintMitigation = true;
-  security.pam.services.swaylock.rules.auth.fprintd.args = [ "timeout=7" "max-tries=1" ];
 
   hardware.graphics = {
     enable = true;

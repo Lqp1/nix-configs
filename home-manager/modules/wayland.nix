@@ -401,14 +401,14 @@ in
     enable = pkgs.stdenv.isLinux;
     systemdTargets = [ "sway-session.target" ];
     events = {
-      before-sleep = "${config.home.homeDirectory}/.config/sway/lock.sh -f";
+      before-sleep = "${config.home.homeDirectory}/.config/sway/lock.sh --immediate-render";
       after-resume = "${pkgs.sway}/bin/swaymsg 'output * power on'";
-      lock = "${config.home.homeDirectory}/.config/sway/lock.sh -f";
+      lock = "${config.home.homeDirectory}/.config/sway/lock.sh";
     };
     timeouts = [
       {
         timeout = 300;
-        command = "${config.home.homeDirectory}/.config/sway/lock.sh -f";
+        command = "${config.home.homeDirectory}/.config/sway/lock.sh";
       }
       {
         timeout = 600;
@@ -416,6 +416,112 @@ in
         resumeCommand = "${pkgs.sway}/bin/swaymsg 'output * power on'";
       }
     ];
+  };
+
+  # GPU-accelerated Wayland screen locker with parallel fingerprint + password auth (GDM-style)
+  programs.hyprlock = {
+    enable = pkgs.stdenv.isLinux;
+    settings = {
+      general = {
+        hide_cursor = true;
+        ignore_empty_input = true;
+      };
+
+      animations = {
+        enabled = true;
+        bezier = "easeOut, 0.16, 1, 0.3, 1";
+        animation = [
+          "fadeIn, 1, 3, easeOut"
+          "fadeOut, 1, 2, easeOut"
+        ];
+      };
+
+      auth = {
+        pam = {
+          enabled = true;
+          module = "hyprlock";
+        };
+        fingerprint = {
+          enabled = true;
+          ready_message = "󰈷  Scan fingerprint to unlock";
+          present_message = "󰈷  Scanning fingerprint...";
+          retry_delay = 250;
+        };
+      };
+
+      background = [
+        {
+          monitor = "";
+          path = "screenshot";
+          color = "rgb(002028)";
+          blur_passes = 3;
+          blur_size = 5;
+          brightness = 0.75;
+          vibrancy = 0.15;
+        }
+      ];
+
+      input-field = [
+        {
+          monitor = "";
+          size = "320, 48";
+          outline_thickness = 2;
+          dots_size = 0.25;
+          dots_spacing = 0.25;
+          dots_center = true;
+          outer_color = "rgb(42A5F5)";
+          inner_color = "rgba(7, 54, 66, 0.88)";
+          font_color = "rgb(F6FBFF)";
+          check_color = "rgb(43A047)";
+          fail_color = "rgb(E53935)";
+          capslock_color = "rgb(FFB300)";
+          fade_on_empty = false;
+          placeholder_text = "<i>Password...</i>";
+          fail_text = "<i>$FAIL ($ATTEMPTS)</i>";
+          rounding = -1;
+          position = "0, -40";
+          halign = "center";
+          valign = "center";
+        }
+      ];
+
+      label = [
+        {
+          monitor = "";
+          text = "cmd[update:1000] date +\"%H:%M:%S\"";
+          color = "rgb(F6FBFF)";
+          font_size = 72;
+          font_family = "FiraCode Nerd Font Mono";
+          shadow_passes = 2;
+          shadow_size = 4;
+          position = "0, 120";
+          halign = "center";
+          valign = "center";
+        }
+        {
+          monitor = "";
+          text = "cmd[update:60000] date +\"%A, %d %B %Y\"";
+          color = "rgb(93A1A1)";
+          font_size = 18;
+          font_family = "Noto Sans";
+          shadow_passes = 1;
+          shadow_size = 2;
+          position = "0, 45";
+          halign = "center";
+          valign = "center";
+        }
+        {
+          monitor = "";
+          text = "$FPRINTPROMPT";
+          color = "rgb(90CAF9)";
+          font_size = 14;
+          font_family = "Noto Sans";
+          position = "0, -105";
+          halign = "center";
+          valign = "center";
+        }
+      ];
+    };
   };
 
   # Wayland night light
@@ -574,15 +680,17 @@ in
       }
     '';
 
-    # Screen lock wrapper using swaylock-effects (absolute store paths for systemd swayidle)
+    # Screen lock wrapper using hyprlock (absolute store paths for systemd swayidle;
+    # backgrounds hyprlock after brief render delay so before-sleep inhibitor releases cleanly)
     "sway/lock.sh" = {
-      text = templateFile ../templates/sway-lock.sh.j2 (
-        templateVars
-        // {
-          pgrep_bin = "${pkgs.procps}/bin/pgrep";
-          swaylock_bin = "${pkgs.swaylock-effects}/bin/swaylock";
-        }
-      );
+      text = ''
+        #!/usr/bin/env bash
+        if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
+          exit 0
+        fi
+        ${pkgs.hyprlock}/bin/hyprlock "$@" >/dev/null 2>&1 &
+        sleep 0.5
+      '';
       executable = true;
     };
 

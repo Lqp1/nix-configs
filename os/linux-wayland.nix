@@ -15,7 +15,7 @@
       export _JAVA_AWT_WM_NONREPARENTING=1
     '';
     extraPackages = with pkgs; [
-      swaylock-effects
+      hyprlock
       swayidle
       swaybg
       wl-clipboard
@@ -28,8 +28,9 @@
     ];
   };
 
-  # Required so swaylock can authenticate via PAM (fprintd rules merged per host)
-  security.pam.services.swaylock = { };
+  # PAM service for hyprlock: disable pam_fprintd here because hyprlock talks to fprintd
+  # natively over D-Bus in parallel with password auth (just like GDM, zero timeout wait).
+  security.pam.services.hyprlock.fprintAuth = false;
 
   # Re-enable SSH_ASKPASS (defaults to services.xserver.enable) using Seahorse's native GTK3 Wayland prompt.
   # Required by ssh-agent for FIDO2/YubiKey (ED25519-SK) PIN and touch confirmation prompts.
