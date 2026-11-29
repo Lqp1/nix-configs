@@ -190,8 +190,8 @@ in
         device = "intel_backlight";
         format = "{icon} {percent}%";
         format-icons = [ "󰃞" "󰃟" "󰃠" ];
-        on-scroll-up = "brightnessctl set +5%";
-        on-scroll-down = "brightnessctl set 5%-";
+        on-scroll-up = "swayosd-client --brightness +5";
+        on-scroll-down = "swayosd-client --brightness -5";
       };
 
       pulseaudio = {
@@ -259,28 +259,35 @@ in
       }
 
       window#waybar {
-        background-color: ${c.bg};
+        background-color: rgba(7, 54, 66, 0.88);
         color: ${c.fg};
+        border-bottom: 1px solid rgba(66, 165, 245, 0.25);
       }
 
       #tray {
-        background-color: ${c.shade4};
+        background-color: rgba(21, 101, 192, 0.85);
         padding: 0 10px;
       }
 
       #workspaces {
-        background-color: ${c.shade2};
+        background-color: rgba(10, 69, 85, 0.88);
       }
 
       #workspaces button {
         padding: 0 12px;
-        background-color: ${c.shade2};
+        background-color: transparent;
         color: ${c.fgAlt};
         font-size: 16px;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      #workspaces button:hover {
+        background-color: rgba(66, 165, 245, 0.25);
+        color: ${c.fg};
       }
 
       #workspaces button.visible {
-        background-color: ${c.shade3};
+        background-color: rgba(21, 101, 192, 0.85);
         color: ${c.fg};
       }
 
@@ -305,6 +312,11 @@ in
         padding: 0 12px;
         border-bottom: 2px solid ${c.shade6};
         color: ${c.fg};
+        transition: background-color 150ms ease;
+      }
+
+      #custom-duck:hover {
+        background-color: rgba(66, 165, 245, 0.18);
       }
 
       #custom-tailscale,
@@ -313,7 +325,7 @@ in
       }
 
       #battery {
-        background-color: ${c.shade2};
+        background-color: rgba(10, 69, 85, 0.88);
         padding: 0 12px;
       }
 
@@ -323,13 +335,24 @@ in
 
       #backlight,
       #pulseaudio {
-        background-color: ${c.shade3};
+        background-color: rgba(21, 101, 192, 0.85);
         padding: 0 12px;
+        transition: background-color 150ms ease;
+      }
+
+      #backlight:hover,
+      #pulseaudio:hover {
+        background-color: rgba(30, 136, 229, 0.9);
       }
 
       #clock {
-        background-color: ${c.shade4};
+        background-color: rgba(21, 101, 192, 0.92);
         padding: 0 12px;
+        transition: background-color 150ms ease;
+      }
+
+      #clock:hover {
+        background-color: rgba(30, 136, 229, 0.95);
       }
 
       #power,
@@ -337,8 +360,16 @@ in
       #custom-lock,
       #custom-reboot,
       #custom-poweroff {
-        background-color: ${c.shade4};
+        background-color: rgba(21, 101, 192, 0.92);
         padding: 0 8px;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      #custom-power:hover,
+      #custom-lock:hover,
+      #custom-reboot:hover,
+      #custom-poweroff:hover {
+        background-color: rgba(30, 136, 229, 0.95);
       }
 
       #custom-lock {
@@ -351,8 +382,9 @@ in
       }
 
       tooltip {
-        background-color: ${c.bgDark};
+        background-color: rgba(0, 32, 40, 0.94);
         border: 1px solid ${c.shade6};
+        border-radius: 6px;
         color: ${c.fg};
       }
     '';
@@ -404,6 +436,54 @@ in
     tray = false;
   };
 
+  # On-screen display HUD for volume, mute, and brightness keys
+  services.swayosd = {
+    enable = pkgs.stdenv.isLinux;
+    topMargin = 0.85;
+    stylePath = pkgs.writeText "swayosd.css" ''
+      window#osd {
+        border-radius: 999px;
+        border: 1px solid ${c.shade6};
+        background: rgba(7, 54, 66, 0.92);
+      }
+
+      window#osd #container {
+        margin: 12px 18px;
+      }
+
+      window#osd image,
+      window#osd label {
+        color: ${c.fg};
+      }
+
+      window#osd progressbar:disabled,
+      window#osd image:disabled {
+        opacity: 0.5;
+      }
+
+      window#osd progressbar {
+        min-height: 6px;
+        border-radius: 999px;
+        background: transparent;
+        border: none;
+      }
+
+      window#osd trough {
+        min-height: inherit;
+        border-radius: inherit;
+        border: none;
+        background: rgba(147, 161, 161, 0.35);
+      }
+
+      window#osd progress {
+        min-height: inherit;
+        border-radius: inherit;
+        border: none;
+        background: ${c.shade6};
+      }
+    '';
+  };
+
   # Wayland user services bound to sway-session.target (start after Waybar tray is ready & stop cleanly on logout)
   systemd.user.services = lib.mkIf pkgs.stdenv.isLinux (
     let
@@ -429,6 +509,14 @@ in
       gammastep = lib.mkIf config.services.gammastep.enable {
         Unit = {
           ConditionEnvironment = "WAYLAND_DISPLAY";
+          PartOf = [ "sway-session.target" ];
+          After = [ "sway-session.target" ];
+        };
+        Install.WantedBy = lib.mkForce [ "sway-session.target" ];
+      };
+
+      swayosd = {
+        Unit = {
           PartOf = [ "sway-session.target" ];
           After = [ "sway-session.target" ];
         };
@@ -471,7 +559,7 @@ in
       }
 
       window#waybar {
-        background-color: ${c.shade2};
+        background-color: rgba(10, 69, 85, 0.90);
         color: ${c.fg};
         border-radius: 20px;
         border: 1px solid ${c.shade6};

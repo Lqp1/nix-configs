@@ -141,6 +141,7 @@ in
       macos_option_as_alt = "left";
 
       background = templateVars."common_ui_color_palette.blue.background";
+      background_opacity = "0.94";
       foreground = templateVars."common_ui_color_palette.terminal.foreground";
       cursor = templateVars."common_ui_color_palette.blue.focus";
       selection_background = templateVars."common_ui_color_palette.blue.surface_alt";
@@ -250,9 +251,10 @@ in
         };
 
         "window" = {
-          background-color = mkLiteral "var(background)";
-          border-radius = 8;
-          border = 0;
+          background-color = mkLiteral "${templateVars."common_ui_color_palette.blue.background"}E8";
+          border-radius = 10;
+          border = 1;
+          border-color = mkLiteral "var(blue)";
           width = mkLiteral "50%";
           location = mkLiteral "center";
           anchor = mkLiteral "center";

@@ -139,11 +139,11 @@ bindsym --to-code $mod+Shift+3 move container to workspace $ws3
 bindsym --to-code $mod+Shift+4 move container to workspace $ws4
 bindsym --to-code $mod+Shift+5 move container to workspace $ws5
 
-# PulseAudio / PipeWire volume controls (--locked keeps them active on lockscreen)
-bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
-bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym --locked XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
-bindsym --locked XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+# PulseAudio / PipeWire volume controls via SwayOSD (--locked keeps them active on lockscreen)
+bindsym --locked XF86AudioRaiseVolume exec swayosd-client --output-volume +5
+bindsym --locked XF86AudioLowerVolume exec swayosd-client --output-volume -5
+bindsym --locked XF86AudioMute exec swayosd-client --output-volume mute-toggle
+bindsym --locked XF86AudioMicMute exec swayosd-client --input-volume mute-toggle
 
 # Music control (Spotify MPRIS)
 bindsym --locked XF86AudioPlay exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause
@@ -152,9 +152,9 @@ bindsym --locked XF86AudioStop exec dbus-send --print-reply --dest=org.mpris.Med
 bindsym --locked XF86AudioNext exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Next
 bindsym --locked XF86AudioPrev exec dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.Previous
 
-# Screen brightness controls
-bindsym --locked XF86MonBrightnessUp exec brightnessctl set +10%
-bindsym --locked XF86MonBrightnessDown exec brightnessctl set 10%-
+# Screen brightness controls via SwayOSD
+bindsym --locked XF86MonBrightnessUp exec swayosd-client --brightness +10
+bindsym --locked XF86MonBrightnessDown exec swayosd-client --brightness -10
 
 # Screen locking
 bindsym --locked XF86ScreenSaver exec loginctl lock-session
@@ -199,6 +199,9 @@ mode "power" {
 }
 
 default_border pixel 3
+smart_borders on
+gaps inner 6
+smart_gaps on
 
 # Theming
 # class                 border             backgr.            text              indicator    child_border
