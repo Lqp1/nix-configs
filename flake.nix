@@ -12,6 +12,7 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
 
     smount.url = "github:lqp1/smount/main";
     smount.inputs.nixpkgs.follows = "nixpkgs";
@@ -24,6 +25,7 @@
 
     antigravity-nix.url = "github:jacopone/antigravity-nix";
     antigravity-nix.inputs.nixpkgs.follows = "nixpkgs";
+    antigravity-nix.inputs.flake-utils.follows = "flake-utils";
 
     kitty-hintsconfig.url = "github:Lqp1/kitty-hintsconfig";
     kitty-hintsconfig.flake = false;
