@@ -9,14 +9,14 @@ Declarative system and user configurations for Linux (NixOS) and macOS (nix-darw
 Configuration layers import their dependencies hierarchically:
 
 ```
-Workstation (Sway / Desktop) -> Linux Base (Headless/CLI) -> Base (Common)
-VM (Headless Test VM)        -> Linux Base               -> Base
-macOS (nix-darwin)           -> Darwin Base              -> Base
+Workstation (Sway)    -> Linux Base (Headless/CLI) -> Base (Common)
+VM (Headless Test VM) -> Linux Base                -> Base
+macOS (nix-darwin)    -> Darwin Base               -> Base
 ```
 
 * **`base.nix`**: Common cross-platform system defaults and core CLI tools.
 * **`os/linux-base.nix`**: Headless Linux defaults, storage, security, and networking.
-* **`os/linux-workstation.nix`**: Graphical desktop environment (Sway / GNOME), applications, and hardware policies.
+* **`os/linux-workstation.nix`**: Graphical desktop environment (Sway), applications, and hardware policies.
 * **`os/darwin.nix`**: macOS system defaults, Homebrew integration, and Cocoa keybindings.
 * **`home-manager/`**: User-space environment (shell, dev tools, desktop session configs).
 * **`hosts/`**: Host-specific hardware definitions, filesystems, and machine overrides.

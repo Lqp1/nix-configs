@@ -386,9 +386,9 @@ in
     ];
   };
 
-  # Wayland night light (replaces redshift)
+  # Wayland night light
   services.gammastep = {
-    enable = lib.mkDefault pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.isLinux;
     provider = "manual";
     latitude = 48.86;
     longitude = 2.3333;

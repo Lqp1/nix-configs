@@ -66,6 +66,7 @@ in
   systemd.coredump.settings.Coredump.Storage = "none";
 
   networking.firewall.enable = true;
+  services.avahi.enable = false;
   services.clamav.daemon = {
     enable = true;
     settings = {

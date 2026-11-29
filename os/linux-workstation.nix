@@ -6,8 +6,6 @@
 , ...
 }:
 let
-  inherit (config.my) linuxType;
-
   staticResolvConf = pkgs.writeText "jailed-resolv.conf" ''
     nameserver 80.67.169.12
     nameserver 80.67.169.40
@@ -48,16 +46,6 @@ in
     inputs.home-manager.nixosModules.home-manager
   ];
 
-  options = {
-
-    my.linuxType = lib.mkOption {
-      type = lib.types.enum [ "laptop" "desktop" "none" ];
-      default = "none";
-      description = "Whether this is a desktop (GNOME + avahi) rather than a laptop (Sway)";
-    };
-
-  };
-
   config = {
 
     my.sudoWrapper = true;
@@ -68,16 +56,8 @@ in
       extraSpecialArgs = { inherit inputs; };
       users.thomas = {
         imports = [ ../home-manager/home.nix ];
-        services.gammastep.enable = linuxType == "laptop";
       };
     };
-
-    assertions = [
-      {
-        assertion = linuxType != "none";
-        message = "linuxType must not be \"none\"";
-      }
-    ];
 
     environment.systemPackages = with pkgs; [
       veracrypt
@@ -104,7 +84,8 @@ in
       libnotify
       catfish
       xfconf
-    ] ++ lib.optionals (linuxType == "laptop") [ usbguard-select ];
+      usbguard-select
+    ];
 
     environment.sessionVariables = {
       DICPATH = "/run/current-system/sw/share/hunspell";
@@ -177,9 +158,7 @@ in
       };
     };
 
-    services.avahi.enable = linuxType == "desktop";
-
-    programs.captive-browser.enable = linuxType == "laptop";
+    programs.captive-browser.enable = true;
     programs.dconf.enable = true;
 
     # VPN
@@ -280,10 +259,6 @@ in
       };
     };
 
-    # Desktop profile uses GNOME + GDM; laptop profile uses Sway + GDM (os/linux-wayland.nix)
-    services.desktopManager.gnome.enable = linuxType == "desktop";
-    services.displayManager.gdm.enable = lib.mkDefault (linuxType == "desktop");
-
     services.pcscd.enable = true;
 
     services.udev.packages = [ pkgs.sane-airscan pkgs.yubikey-personalization ];
@@ -304,7 +279,7 @@ in
     services.tumbler.enable = true;
 
 
-    services.tlp = lib.mkIf (linuxType == "laptop") {
+    services.tlp = {
       enable = true;
       settings = {
         # ThinkPad battery charge thresholds (preserves battery cycle life)
@@ -316,9 +291,9 @@ in
     };
     services.power-profiles-daemon.enable = false; # Conflicts with TLP when activated.
     powerManagement.powertop.enable = false; # Same
-    networking.networkmanager.wifi.powersave = linuxType == "laptop";
+    networking.networkmanager.wifi.powersave = true;
     powerManagement.enable = true;
-    services.upower = lib.mkIf (linuxType == "laptop") {
+    services.upower = {
       enable = true;
       percentageLow = 25;
       percentageCritical = 15;
@@ -333,7 +308,7 @@ in
     };
 
     services.usbguard = {
-      enable = linuxType == "laptop";
+      enable = true;
       implicitPolicyTarget = "block";
       presentControllerPolicy = "keep";
       presentDevicePolicy = "allow";
@@ -389,7 +364,7 @@ in
 
     environment.etc."specialisation".text = "default";
 
-    specialisation.Powersave = lib.mkIf (linuxType == "laptop") {
+    specialisation.Powersave = {
       inheritParentConfig = true;
       configuration = { options, ... }: {
         environment.sessionVariables = {
