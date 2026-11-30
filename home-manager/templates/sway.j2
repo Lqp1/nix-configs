@@ -132,12 +132,13 @@ bindsym $mod+quotedbl workspace $ws3
 bindsym $mod+apostrophe workspace $ws4
 bindsym $mod+parenleft workspace $ws5
 
-# Move focused container to workspace (--to-code matches physical top-row 1..5 cleanly on AZERTY)
-bindsym --to-code $mod+Shift+1 move container to workspace $ws1
-bindsym --to-code $mod+Shift+2 move container to workspace $ws2
-bindsym --to-code $mod+Shift+3 move container to workspace $ws3
-bindsym --to-code $mod+Shift+4 move container to workspace $ws4
-bindsym --to-code $mod+Shift+5 move container to workspace $ws5
+# Move focused container to workspace (evdev XKB keycodes 10-14 = physical top row 1..5).
+# Using bindcode avoids XKB shifted-keysym quirks on French AZERTY (&/1 .. (/5).
+bindcode $mod+Shift+10 move container to workspace $ws1
+bindcode $mod+Shift+11 move container to workspace $ws2
+bindcode $mod+Shift+12 move container to workspace $ws3
+bindcode $mod+Shift+13 move container to workspace $ws4
+bindcode $mod+Shift+14 move container to workspace $ws5
 
 # PulseAudio / PipeWire volume controls via SwayOSD (--locked keeps them active on lockscreen)
 bindsym --locked XF86AudioRaiseVolume exec swayosd-client --output-volume +5
