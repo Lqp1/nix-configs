@@ -40,6 +40,12 @@
   };
 
   # GDM Wayland display manager with Sway default, touchpad tap-to-click, and French AZERTY
+  # GDM's login screen reads the keyboard layout from systemd-localed (/etc/X11/xorg.conf.d/00-keyboard.conf),
+  # which NixOS generates from services.xserver.xkb even when services.xserver.enable is false.
+  services.xserver.xkb = {
+    layout = "fr";
+    options = "eurosign:e,compose:rctrl";
+  };
   services.displayManager.gdm.enable = true;
   services.displayManager.defaultSession = "sway";
 
