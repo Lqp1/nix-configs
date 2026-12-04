@@ -190,11 +190,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795197135,
-        "narHash": "sha256-IWMtYpb6p4W4iIoDbFu/kHhizLAUz1JHLLYEynGdJOc=",
-        "rev": "a2105c17fb8df7f992788a1ee646e03327546303",
+        "lastModified": 1795801908,
+        "narHash": "sha256-T48/n+d2zR6y2JoPmLSIk56sO41SQs3O5M1BruGIFNo=",
+        "rev": "e57eef3e3d5bab9c5ebfdfa95a6a61b3f2e33dad",
         "type": "tarball",
-        "url": "https://codeberg.org/api/v1/repos/Mynacol/nixos-needsreboot/archive/a2105c17fb8df7f992788a1ee646e03327546303.tar.gz"
+        "url": "https://codeberg.org/api/v1/repos/Mynacol/nixos-needsreboot/archive/e57eef3e3d5bab9c5ebfdfa95a6a61b3f2e33dad.tar.gz"
       },
       "original": {
         "type": "tarball",
