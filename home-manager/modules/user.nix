@@ -2,7 +2,7 @@
 
 {
   # Default mime associations (replaces xdg-mime commands)
-  xdg.mimeApps = lib.mkIf pkgs.stdenv.isLinux {
+  xdg.mimeApps = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     enable = true;
     defaultApplications = {
       "inode/directory" = [ "thunar.desktop" ];
@@ -50,7 +50,7 @@
                 type: veracrypt
       '';
     };
-  } // (lib.optionalAttrs pkgs.stdenv.isLinux {
+  } // (lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
     "Bureau/tv.desktop" = {
       text = ''
         [Desktop Entry]
@@ -77,7 +77,7 @@
       '';
       executable = true;
     };
-  }) // (lib.optionalAttrs pkgs.stdenv.isDarwin {
+  }) // (lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     "Desktop/TV.command" = {
       text = ''
         #!/usr/bin/env bash

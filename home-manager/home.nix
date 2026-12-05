@@ -10,8 +10,8 @@
     ./modules/k8s.nix
   ];
 
-  home.username = if pkgs.stdenv.isDarwin then "t.lange" else "thomas";
-  home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/t.lange" else "/home/thomas";
+  home.username = if pkgs.stdenv.hostPlatform.isDarwin then "t.lange" else "thomas";
+  home.homeDirectory = if pkgs.stdenv.hostPlatform.isDarwin then "/Users/t.lange" else "/home/thomas";
 
   # Keep state version aligned with your nixpkgs release channel
   home.stateVersion = "26.05";

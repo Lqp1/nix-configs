@@ -41,15 +41,10 @@
       '';
     })
 
-    (lib.optionalAttrs (options ? security && options.security ? wrappers) {
-      security.wrappers = lib.mkIf config.my.sudoWrapper {
-        sudo = {
-          owner = "root";
-          group = "root";
-          setuid = false;
-          source = "${pkgs.writeScript "sudo" (builtins.readFile ./files/sudo)}";
-        };
-      };
+    (lib.mkIf config.my.sudoWrapper {
+      environment.systemPackages = [
+        (pkgs.writeScriptBin "sudo" (builtins.readFile ./files/sudo))
+      ];
     })
   ];
 }

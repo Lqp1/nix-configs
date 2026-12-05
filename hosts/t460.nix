@@ -21,7 +21,6 @@
   boot.initrd.kernelModules = [ "dm-snapshot" ];
   boot.initrd.luks.devices.root = {
     device = "/dev/disk/by-uuid/1d961466-b1c8-4e5e-88e0-99e7d95dfa78";
-    preLVM = true;
     allowDiscards = true;
   };
 

@@ -14,14 +14,14 @@ in
     noto-fonts
     noto-fonts-cjk-sans
     noto-fonts-color-emoji
-  ] ++ lib.optionals pkgs.stdenv.isLinux [
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
     discord
     spotify
   ];
 
   # Native Home Manager notification daemon (Wayland native; shortcuts bound via dunstctl in Sway)
   services.dunst = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     settings = {
       global = {
         monitor = 0;
@@ -204,9 +204,9 @@ in
   };
 
   programs.rofi = {
-    enable = pkgs.stdenv.isLinux;
-    font = "Noto Sans Medium 12";
-    extraConfig = {
+    enable = pkgs.stdenv.hostPlatform.isLinux;
+    settings = {
+      font = "Noto Sans Medium 12";
       show-icons = true;
     };
     theme =
@@ -381,7 +381,8 @@ in
       };
   };
 
-  home.pointerCursor = lib.mkIf pkgs.stdenv.isLinux {
+  home.pointerCursor = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    enable = true;
     name = "material_light_cursors";
     package = pkgs.material-cursors;
     # Keep x11 cursor theme for XWayland apps alongside GTK
@@ -404,7 +405,7 @@ in
   '';
 
   # GTK theme configuration
-  gtk = lib.mkIf pkgs.stdenv.isLinux {
+  gtk = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     enable = true;
     iconTheme = {
       name = "Papirus-Dark";
@@ -447,7 +448,7 @@ in
   };
 
   # Thunar Custom Actions (User Custom Actions - uca.xml)
-  xdg.configFile."Thunar/uca.xml" = lib.mkIf pkgs.stdenv.isLinux {
+  xdg.configFile."Thunar/uca.xml" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     force = true;
     text = ''
       <?xml version="1.0" encoding="UTF-8"?>
@@ -536,7 +537,7 @@ in
   };
 
   # Thunar Xfconf Preferences (Default Details view, ISO dates, folders first)
-  xdg.configFile."xfce4/xfconf/xfce-perchannel-xml/thunar.xml" = lib.mkIf pkgs.stdenv.isLinux {
+  xdg.configFile."xfce4/xfconf/xfce-perchannel-xml/thunar.xml" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     force = true;
     text = ''
       <?xml version="1.0" encoding="UTF-8"?>
@@ -554,7 +555,7 @@ in
   };
 
   # Cocoa KeyBindings (Darwin specific)
-  home.file."Library/KeyBindings/DefaultKeyBinding.dict" = lib.mkIf pkgs.stdenv.isDarwin {
+  home.file."Library/KeyBindings/DefaultKeyBinding.dict" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     text =
       let
         original = builtins.readFile "${inputs.emacs-keybindings-in-osx}/DefaultKeybinding.dict";

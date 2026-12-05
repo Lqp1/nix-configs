@@ -344,7 +344,6 @@ in
     # Hide logs or on workstations & add plymouth
     boot.loader.timeout = 0;
     boot.consoleLogLevel = 3;
-    boot.initrd.verbose = false;
     boot.kernelParams = [
       "quiet"
       "splash"

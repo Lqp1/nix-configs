@@ -53,7 +53,6 @@ in
       samba
       lshw
       usbutils
-      mtpfs
       hdparm
       lm_sensors
       iptraf-ng

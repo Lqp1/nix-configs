@@ -45,7 +45,6 @@
 
   boot.initrd.luks.devices.root = {
     device = "/dev/disk/by-uuid/bc191524-604b-40a3-b7e0-ed76c1f22937";
-    preLVM = true;
     allowDiscards = true;
   };
 

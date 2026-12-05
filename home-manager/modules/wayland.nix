@@ -73,7 +73,7 @@ in
 {
   # Native Home Manager Sway configuration (uses NixOS system Sway wrapper)
   wayland.windowManager.sway = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     package = null;
     checkConfig = false;
     config = null;
@@ -89,7 +89,7 @@ in
 
   # Waybar (replicates Polybar main bar look & modules)
   programs.waybar = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     systemd = {
       enable = true;
       targets = [ "sway-session.target" ];
@@ -392,13 +392,13 @@ in
 
   # Dynamic display hotplug profiles (replaces autorandr)
   services.kanshi = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     systemdTarget = "sway-session.target";
   };
 
   # Idle lock, display power-off (DPMS), and sleep lock
   services.swayidle = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     systemdTargets = [ "sway-session.target" ];
     events = {
       before-sleep = "${config.home.homeDirectory}/.config/sway/lock.sh --immediate-render";
@@ -420,7 +420,7 @@ in
 
   # GPU-accelerated Wayland screen locker with parallel fingerprint + password auth (GDM-style)
   programs.hyprlock = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     settings = {
       general = {
         hide_cursor = true;
@@ -526,7 +526,7 @@ in
 
   # Wayland night light
   services.gammastep = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     provider = "manual";
     latitude = 48.86;
     longitude = 2.3333;
@@ -544,7 +544,7 @@ in
 
   # On-screen display HUD for volume, mute, and brightness keys
   services.swayosd = {
-    enable = pkgs.stdenv.isLinux;
+    enable = pkgs.stdenv.hostPlatform.isLinux;
     topMargin = 0.85;
     stylePath = pkgs.writeText "swayosd.css" ''
       window#osd {
@@ -591,7 +591,7 @@ in
   };
 
   # Wayland user services bound to sway-session.target (start after Waybar tray is ready & stop cleanly on logout)
-  systemd.user.services = lib.mkIf pkgs.stdenv.isLinux (
+  systemd.user.services = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (
     let
       mkTrayService = description: execStart: {
         Unit = {
@@ -644,7 +644,7 @@ in
   );
 
   # Floating bottom info bar for $mod+i & Waybar/Sway helper scripts
-  xdg.configFile = lib.mkIf pkgs.stdenv.isLinux {
+  xdg.configFile = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     "waybar/custom" = {
       source = ../templates/waybar-custom;
       executable = true;
