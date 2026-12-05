@@ -341,24 +341,21 @@ in
       "${config.users.users.thomas.home}/Téléchargements"
     ];
 
-    # Hide logs or on workstations & add plymouth
+    # Flicker-free graphical boot with Plymouth BGRT (preserves firmware logo)
     boot.loader.timeout = 0;
     boot.consoleLogLevel = 3;
     boot.kernelParams = [
       "quiet"
       "splash"
-      "boot.shell_on_fail"
+      "rd.udev.log_level=3"
       "udev.log_priority=3"
       "rd.systemd.show_status=auto"
+      "vt.global_cursor_default=0"
     ];
     boot.plymouth = {
       enable = true;
-      theme = "pixels";
-      themePackages = with pkgs; [
-        (adi1090x-plymouth-themes.override {
-          selected_themes = [ "pixels" ];
-        })
-      ];
+      theme = "bgrt";
+      font = "${pkgs.noto-fonts}/share/fonts/noto/NotoSans.ttf";
     };
 
     environment.etc."specialisation".text = "default";

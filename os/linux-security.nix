@@ -47,6 +47,10 @@ in
 {
 
   security.sudo.enable = false;
+  security.run0 = {
+    enable = true;
+    persistentAuth.enable = true;
+  };
 
   security.pam.services.passwd.rules.password."unix".settings.rounds = 65536;
 
@@ -62,8 +66,17 @@ in
 
   security.rtkit.enable = true;
 
-  # Don't save coredumps
-  systemd.coredump.settings.Coredump.Storage = "none";
+  # Don't save coredumps (disable systemd-coredump to avoid FUSE mount-namespace deadlocks on crash)
+  systemd.coredump.enable = false;
+  systemd.settings.Manager.DefaultLimitCORE = 0;
+  security.pam.loginLimits = [
+    {
+      domain = "*";
+      type = "hard";
+      item = "core";
+      value = "0";
+    }
+  ];
 
   networking.firewall.enable = true;
   services.avahi.enable = false;

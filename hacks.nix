@@ -46,5 +46,9 @@
         (pkgs.writeScriptBin "sudo" (builtins.readFile ./files/sudo))
       ];
     })
+
+    (lib.optionalAttrs (options ? security && options.security ? polkit) {
+      security.polkit.enablePkexecWrapper = lib.mkIf config.my.sudoWrapper true;
+    })
   ];
 }

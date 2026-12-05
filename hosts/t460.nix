@@ -18,7 +18,7 @@
   networking.useDHCP = lib.mkDefault true;
 
   boot.initrd.availableKernelModules = [ "xhci_pci" "ahci" "usb_storage" "sd_mod" "rtsx_pci_sdmmc" ];
-  boot.initrd.kernelModules = [ "dm-snapshot" ];
+  boot.initrd.kernelModules = [ "dm-snapshot" "i915" ];
   boot.initrd.luks.devices.root = {
     device = "/dev/disk/by-uuid/1d961466-b1c8-4e5e-88e0-99e7d95dfa78";
     allowDiscards = true;
