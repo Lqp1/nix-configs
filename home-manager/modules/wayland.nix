@@ -631,14 +631,7 @@ in
 
       nm-applet-sway = mkTrayService "NetworkManager Applet (Wayland)" "${pkgs.networkmanagerapplet}/bin/nm-applet --indicator";
       blueman-applet-sway = mkTrayService "Blueman Applet (Wayland)" "${pkgs.blueman}/bin/blueman-applet";
-      hp-systray-sway = (mkTrayService "HPLIP System Tray (Wayland)" "${pkgs.hplipWithPlugin}/bin/hp-systray") // {
-        Service = {
-          Type = "forking";
-          ExecStart = "${pkgs.hplipWithPlugin}/bin/hp-systray";
-          Restart = "on-failure";
-          RestartSec = 2;
-        };
-      };
+      hp-systray-sway = mkTrayService "HPLIP System Tray (Wayland)" "${pkgs.hplipWithPlugin}/bin/hp-systray --ignore-update-firsttime";
       tailscale-systray-sway = mkTrayService "Tailscale System Tray (Wayland)" "${pkgs.tailscale}/bin/tailscale systray";
     }
   );
