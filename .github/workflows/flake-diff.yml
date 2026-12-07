@@ -1,0 +1,235 @@
+name: Flake Diff
+on:
+  pull_request:
+    paths:
+      - "flake.lock"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flake-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    name: Compute Flake Diff
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@ba0dd844c9180cbf77aa72a116d6fbc515d0e87b # v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Generate flake diff report
+        id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          # Large upstream repos where a raw source git-diff is too large/noisy;
+          # these rely on nvd + nix-diff instead of full source diffs.
+          UPSTREAM_INPUTS="nixpkgs nixpkgs-unstable nix-darwin home-manager nixos-hardware flake-utils"
+
+          BASE_DIR=$(mktemp -d)
+          ARTIFACT_DIR=$(mktemp -d)
+          trap 'git worktree remove --force "$BASE_DIR" 2>/dev/null || rm -rf "$BASE_DIR"; rm -rf "$ARTIFACT_DIR"' EXIT
+
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$BASE_DIR" "$BASE_SHA"
+
+          if [ ! -f "$BASE_DIR/flake.lock" ] || [ ! -f flake.lock ]; then
+            echo "flake.lock missing on base or head; skipping."
+            exit 0
+          fi
+
+          if cmp -s "$BASE_DIR/flake.lock" flake.lock; then
+            echo "No changes to flake.lock."
+            exit 0
+          fi
+
+          # Inspect changed root flake inputs and summarize rev updates
+          python3 - "$BASE_DIR/flake.lock" flake.lock "$ARTIFACT_DIR/changed_root_inputs.tsv" "$ARTIFACT_DIR/summary.md" <<'PYEOF'
+          import json, sys
+
+          base_path, head_path, tsv_path, summary_path = sys.argv[1:5]
+          with open(base_path) as f1, open(head_path) as f2:
+              lock1 = json.load(f1).get("nodes", {})
+              lock2 = json.load(f2).get("nodes", {})
+
+          root1 = lock1.get("root", {}).get("inputs", {})
+          root2 = lock2.get("root", {}).get("inputs", {})
+
+          def resolve_node(lock, ref):
+              return lock.get(ref) if isinstance(ref, str) else None
+
+          def short_rev(node):
+              if not node:
+                  return "none"
+              locked = node.get("locked") or {}
+              rev = locked.get("rev")
+              if rev:
+                  return rev[:10]
+              nar = locked.get("narHash", "")
+              return nar[:16] if nar else "unknown"
+
+          all_keys = sorted(set(root1.keys()) | set(root2.keys()))
+          rows = []
+          lines = []
+
+          for name in all_keys:
+              n1 = resolve_node(lock1, root1.get(name))
+              n2 = resolve_node(lock2, root2.get(name))
+              l1 = n1.get("locked") if n1 else None
+              l2 = n2.get("locked") if n2 else None
+              if l1 == l2:
+                  continue
+              if not n1:
+                  rows.append(("+", name))
+                  lines.append(f"- `{name}`: added (`{short_rev(n2)}`)")
+              elif not n2:
+                  rows.append(("-", name))
+                  lines.append(f"- `{name}`: removed (was `{short_rev(n1)}`)")
+              else:
+                  rows.append(("~", name))
+                  lines.append(f"- `{name}`: `{short_rev(n1)}` → `{short_rev(n2)}`")
+
+          with open(tsv_path, "w") as out:
+              for action, name in rows:
+                  out.write(f"{action}\t{name}\n")
+
+          with open(summary_path, "w") as out:
+              out.write("### Changed Flake Inputs\n\n")
+              if lines:
+                  out.write("\n".join(lines) + "\n")
+              else:
+                  out.write("- Transitive lockfile inputs updated.\n")
+          PYEOF
+
+          # 1. Source diff for 3rd-party (non-upstream) root inputs
+          mkdir -p "$ARTIFACT_DIR/source_diffs"
+          while IFS=$'\t' read -r action input; do
+            [ -z "${input:-}" ] && continue
+            [ "$action" != "~" ] && continue
+
+            is_upstream=false
+            for u in $UPSTREAM_INPUTS; do
+              if [ "$input" = "$u" ]; then
+                is_upstream=true
+                break
+              fi
+            done
+            $is_upstream && continue
+
+            old_path=$(nix eval --raw --impure --expr "(builtins.getFlake \"path:$BASE_DIR\").inputs.\"${input}\".outPath" 2>/dev/null || true)
+            new_path=$(nix eval --raw --impure --expr "(builtins.getFlake \"path:$PWD\").inputs.\"${input}\".outPath" 2>/dev/null || true)
+
+            if [ -n "$old_path" ] && [ -n "$new_path" ] && [ "$old_path" != "$new_path" ]; then
+              raw_diff=$(git diff --no-index --color=never "$old_path" "$new_path" || true)
+              if [ -n "$raw_diff" ]; then
+                printf '%s\n' "$raw_diff" \
+                  | sed -E "s|([1a])?$old_path/|a/|g; s|([2b])?$new_path/|b/|g; s|$old_path/|a/|g; s|$new_path/|b/|g" \
+                  > "$ARTIFACT_DIR/source_diffs/${input}.diff"
+              fi
+            fi
+          done < "$ARTIFACT_DIR/changed_root_inputs.tsv"
+
+          # 2. Package (nvd) and derivation (nix-diff) diff for test-vm
+          OLD_DRV=$(nix eval --raw "path:$BASE_DIR#nixosConfigurations.test-vm.config.system.build.toplevel.drvPath" 2>/dev/null || true)
+          NEW_DRV=$(nix eval --raw "path:$PWD#nixosConfigurations.test-vm.config.system.build.toplevel.drvPath" 2>/dev/null || true)
+
+          NVD_FILE="$ARTIFACT_DIR/nvd_output.txt"
+          NIX_DIFF_FILE="$ARTIFACT_DIR/nix_diff_output.txt"
+          : > "$NVD_FILE"
+          : > "$NIX_DIFF_FILE"
+
+          if [ -n "$OLD_DRV" ] && [ -n "$NEW_DRV" ] && [ "$OLD_DRV" != "$NEW_DRV" ]; then
+            nix shell --inputs-from "path:$PWD" nixpkgs#nvd nixpkgs#nix-diff -c bash -c '
+              nvd --color never diff "$1" "$2" > "$3" || true
+              nix-diff --color never --line-oriented "$1" "$2" > "$4" || true
+            ' _ "$OLD_DRV" "$NEW_DRV" "$NVD_FILE" "$NIX_DIFF_FILE"
+          fi
+
+          # 3. Assemble PR comment safely within GitHub's 65,536-char limit
+          python3 - "$ARTIFACT_DIR" "$OLD_DRV" "$NEW_DRV" <<'PYEOF'
+          import glob, os, sys
+
+          art_dir, old_drv, new_drv = sys.argv[1:4]
+          MAX_COMMENT = 60000
+
+          def read_file(path):
+              return open(path, errors="replace").read().strip() if os.path.exists(path) else ""
+
+          def format_details(summary, lang, content, max_chars):
+              if not content or max_chars <= 200:
+                  return ""
+              overhead = len(summary) + len(lang) + 80
+              limit = max_chars - overhead
+              if limit <= 100:
+                  return ""
+              truncated = "\n... (truncated)" if len(content) > limit else ""
+              return (
+                  f"<details>\n<summary>{summary}</summary>\n\n"
+                  f"`````{lang}\n{content[:limit]}{truncated}\n`````\n\n</details>"
+              )
+
+          parts = ["<!-- flake-diff-comment -->", read_file(os.path.join(art_dir, "summary.md"))]
+          used = sum(len(p) + 2 for p in parts)
+
+          # Source diffs for 3rd-party inputs
+          diff_files = sorted(glob.glob(os.path.join(art_dir, "source_diffs", "*.diff")))
+          if diff_files:
+              source_budget = min(25000, MAX_COMMENT - used - 1000)
+              per_file = max(1000, source_budget // len(diff_files))
+              for path in diff_files:
+                  name = os.path.basename(path)[:-5]
+                  content = read_file(path)
+                  block = format_details(f"Source Diff: <code>{name}</code>", "diff", content, min(per_file, MAX_COMMENT - used - 500))
+                  if block:
+                      parts.append(block)
+                      used += len(block) + 2
+
+          # Package diff (nvd)
+          nvd_out = read_file(os.path.join(art_dir, "nvd_output.txt"))
+          if nvd_out:
+              block = format_details("Package Diff (nvd — test-vm)", "text", nvd_out, min(20000, MAX_COMMENT - used - 500))
+              if block:
+                  parts.append(block)
+                  used += len(block) + 2
+
+          # Derivation diff (nix-diff)
+          nix_diff_out = read_file(os.path.join(art_dir, "nix_diff_output.txt"))
+          if nix_diff_out:
+              block = format_details("Derivation Diff (nix-diff — test-vm)", "diff", nix_diff_out, min(25000, MAX_COMMENT - used - 200))
+              if block:
+                  parts.append(block)
+                  used += len(block) + 2
+
+          if not nvd_out and not nix_diff_out and old_drv and new_drv and old_drv == new_drv:
+              parts.append("_No derivation changes for `test-vm`._")
+
+          body = "\n\n".join(p for p in parts if p) + "\n"
+          with open(os.path.join(art_dir, "comment.md"), "w") as out:
+              out.write(body)
+          PYEOF
+
+          printf '%s\n' "$PR_NUMBER" > "$ARTIFACT_DIR/pr_number.txt"
+          cat "$ARTIFACT_DIR/comment.md" >> "$GITHUB_STEP_SUMMARY"
+
+          mkdir -p flake-diff-artifact
+          cp "$ARTIFACT_DIR/comment.md" "$ARTIFACT_DIR/pr_number.txt" flake-diff-artifact/
+          echo "has_diff=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload flake diff artifact
+        if: steps.diff.outputs.has_diff == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: flake-diff-comment
+          path: flake-diff-artifact/
+          retention-days: 1

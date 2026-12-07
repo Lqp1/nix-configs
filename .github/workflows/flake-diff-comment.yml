@@ -1,0 +1,62 @@
+name: Post Flake Diff Comment
+on:
+  workflow_run:
+    workflows: ["Flake Diff"]
+    types:
+      - completed
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    name: Comment on PR
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download diff artifact and post comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p diff-artifact
+          if ! gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name flake-diff-comment --dir diff-artifact; then
+            echo "No flake-diff-comment artifact found; skipping."
+            exit 0
+          fi
+
+          PR_NUMBER="${EVENT_PR_NUMBER:-}"
+          if [ -z "$PR_NUMBER" ] && [ -f diff-artifact/pr_number.txt ]; then
+            PR_NUMBER=$(tr -d '[:space:]' < diff-artifact/pr_number.txt)
+          fi
+
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid or missing PR number: '${PR_NUMBER}'" >&2
+            exit 1
+          fi
+
+          if [ ! -s diff-artifact/comment.md ]; then
+            echo "Empty comment.md; skipping."
+            exit 0
+          fi
+
+          COMMENT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --paginate \
+            --jq '.[] | select(.user.type == "Bot" and (.body | contains("<!-- flake-diff-comment -->"))) | .id' \
+            | head -n1 || true)
+
+          if [ -n "$COMMENT_ID" ]; then
+            jq -Rs '{body: .}' diff-artifact/comment.md \
+              | gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" --input - > /dev/null
+            echo "Updated existing comment #${COMMENT_ID} on PR #${PR_NUMBER}."
+          else
+            jq -Rs '{body: .}' diff-artifact/comment.md \
+              | gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --input - > /dev/null
+            echo "Created new comment on PR #${PR_NUMBER}."
+          fi
