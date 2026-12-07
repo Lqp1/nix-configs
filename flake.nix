@@ -17,7 +17,7 @@
     smount.url = "github:lqp1/smount/main";
     smount.inputs.nixpkgs.follows = "nixpkgs";
 
-    nixos-needsreboot.url = "https://codeberg.org/Mynacol/nixos-needsreboot/archive/main.tar.gz";
+    nixos-needsreboot.url = "git+https://codeberg.org/Mynacol/nixos-needsreboot.git";
     nixos-needsreboot.inputs.nixpkgs.follows = "nixpkgs";
 
     flake-utils.url = "github:numtide/flake-utils";

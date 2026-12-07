@@ -10,6 +10,11 @@ updates:
     open-pull-requests-limit: 15
     commit-message:
       prefix: "chore(flake)"
+    cooldown:
+      default-days: 7
+    ignore:
+      # Workaround for dependabot-core appending `.git` to git.sr.ht URLs (404 on SourceHut)
+      - dependency-name: "jail-nix"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -21,3 +26,5 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(ci)"
+    cooldown:
+      default-days: 7

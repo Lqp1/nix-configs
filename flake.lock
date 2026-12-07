@@ -190,15 +190,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795801908,
-        "narHash": "sha256-T48/n+d2zR6y2JoPmLSIk56sO41SQs3O5M1BruGIFNo=",
-        "rev": "e57eef3e3d5bab9c5ebfdfa95a6a61b3f2e33dad",
-        "type": "tarball",
-        "url": "https://codeberg.org/api/v1/repos/Mynacol/nixos-needsreboot/archive/e57eef3e3d5bab9c5ebfdfa95a6a61b3f2e33dad.tar.gz"
+        "lastModified": 1796407781,
+        "narHash": "sha256-lvwHrjISFYTAS+dOrQbiMSer2PSjpWdG3YXAWLbJkj0=",
+        "ref": "refs/heads/main",
+        "rev": "f46ff2dbb5dedf1a1b8dcbc42b5b54b4d95476c0",
+        "revCount": 108,
+        "type": "git",
+        "url": "https://codeberg.org/Mynacol/nixos-needsreboot.git"
       },
       "original": {
-        "type": "tarball",
-        "url": "https://codeberg.org/Mynacol/nixos-needsreboot/archive/main.tar.gz"
+        "type": "git",
+        "url": "https://codeberg.org/Mynacol/nixos-needsreboot.git"
       }
     },
     "nixpkgs": {
