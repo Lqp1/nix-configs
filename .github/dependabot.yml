@@ -15,6 +15,8 @@ updates:
     ignore:
       # Workaround for dependabot-core appending `.git` to git.sr.ht URLs (404 on SourceHut)
       - dependency-name: "jail-nix"
+      # Workaround for dependabot-core expecting GitHub JSON from Codeberg's `/commits` URL
+      - dependency-name: "nixos-needsreboot"
 
   - package-ecosystem: "github-actions"
     directory: "/"
