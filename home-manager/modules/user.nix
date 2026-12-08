@@ -27,8 +27,11 @@
                     --vfs-cache-max-age 30m
                 umount: umount $target
             ssh:
-                mount: sshfs -o reconnect,idmap=user,uid=$uid,gid=$gid thomas@192.168.1.4:$src
-                    $target
+                mount: ssh -o ControlMaster=auto -o ControlPath=${config.home.homeDirectory}/.ssh/cm-%C
+                    -o ControlPersist=30s -o ServerAliveInterval=15 -o ServerAliveCountMax=3
+                    -o ConnectTimeout=10 thomas@192.168.1.4 true && sshfs -o
+                    ControlPath=${config.home.homeDirectory}/.ssh/cm-%C,reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,ConnectTimeout=10,idmap=user,uid=$uid,gid=$gid
+                    thomas@192.168.1.4:$src $target
                 umount: umount $target
             veracrypt:
                 mount: veracrypt --text --mount -mro --fs-options=iocharset=utf8 --keyfiles=""
