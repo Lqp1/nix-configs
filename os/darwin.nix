@@ -1,8 +1,6 @@
 # Config for Darwin workstations
 { inputs, pkgs, ... }:
 let
-  nixpkgsPath = "/etc/nixpkgs/channels/nixpkgs";
-  nixpkgsUnstablePath = "/etc/nixpkgs/channels/nixpkgs-unstable";
   lunchy = pkgs.callPackage ../derivations/lunchy { };
 in
 {
@@ -237,13 +235,6 @@ in
   system.keyboard.enableKeyMapping = true;
   system.keyboard.swapLeftCommandAndLeftAlt = false;
   system.keyboard.swapLeftCtrlAndFn = false;
-
-  # workaround to have flake's derivations available for nix-* commands
-  nix.registry.nixpkgs.flake = inputs.nixpkgs;
-  nix.registry.nixpkgs-unstable.flake = inputs.nixpkgs-unstable;
-  nix.nixPath = [ "nixpkgs=${nixpkgsPath}" "nixpkgs-unstable=${nixpkgsUnstablePath}" ];
-  environment.etc."nixpkgs/channels/nixpkgs".source = inputs.nixpkgs;
-  environment.etc."nixpkgs/channels/nixpkgs-unstable".source = inputs.nixpkgs-unstable;
 
   homebrew = {
     enable = true;
