@@ -38,6 +38,11 @@ let
     (readwrite (noescape "~/.config/opencode"))
     (add-pkg-deps (with pkgs; [ git ripgrep bashInteractive curl jq yq ]))
   ]);
+  plymouthFonts = pkgs.runCommand "plymouth-fonts" { } ''
+    mkdir -p $out
+    cp ${pkgs.noto-fonts}/share/fonts/noto/NotoSans.ttf $out/
+    cp ${pkgs.noto-fonts}/share/fonts/noto/NotoSansMono.ttf $out/
+  '';
 in
 {
   imports = [
@@ -356,6 +361,26 @@ in
       enable = true;
       theme = "bgrt";
       font = "${pkgs.noto-fonts}/share/fonts/noto/NotoSans.ttf";
+    };
+    # Plymouth 26's two-step/bgrt console viewer (ESC) renders boot logs via Pango
+    # using the fontconfig database initialized in stage 1 (/etc/plymouth/fonts).
+    # NixOS's plymouth module only populates /etc/plymouth/fonts in initrd, so after
+    # switch-root Pango fails to open the font file and draws squares (tofu).
+    # Mirror the fonts directory into stage 2 and bundle NotoSansMono for logs.
+    environment.etc."plymouth/fonts".source = plymouthFonts;
+    boot.initrd.systemd.contents = {
+      "/etc/plymouth/fonts".source = lib.mkForce plymouthFonts;
+      "/etc/fonts/fonts.conf".text = lib.mkForce ''
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+        <fontconfig>
+            <dir>/etc/plymouth/fonts</dir>
+            <alias>
+                <family>monospace</family>
+                <prefer><family>Noto Sans Mono</family></prefer>
+            </alias>
+        </fontconfig>
+      '';
     };
 
     environment.etc."specialisation".text = "default";
