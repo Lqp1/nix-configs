@@ -7,12 +7,11 @@
 
   home.file.".gemini/antigravity-cli/settings.json" = {
     text = builtins.toJSON {
-      terminal_sandbox = true;
-      tool_permission = "request-review";
-      non_workspace_file_access = "ask";
-      internet_access_policy = "ask";
-      artifact_review_mode = "asks-for-review";
-      color_scheme = "solarized dark";
+      enableTerminalSandbox = true;
+      toolPermission = "request-review";
+      allowNonWorkspaceAccess = false;
+      artifactReviewPolicy = "asks-for-review";
+      colorScheme = "solarized dark";
       permissions = {
         allow = [
           "command(git status)"

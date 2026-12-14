@@ -6,38 +6,80 @@
 , ...
 }:
 let
-  staticResolvConf = pkgs.writeText "jailed-resolv.conf" ''
-    nameserver 80.67.169.12
-    nameserver 80.67.169.40
-    options edns0
-  '';
   usbguard-select = pkgs.callPackage ../derivations/usbguard-select { };
-  jail = inputs.jail-nix.lib.extend {
-    inherit pkgs;
-    additionalCombinators = builtinCombinators: with builtinCombinators; {
-      # Add custom combinator to prevent attempting to bind mount systemd stub resolved
-      # Should be removed once upstream fixed it
-      my-network = state: compose [
-        (share-ns "net")
-        (runtime-deep-ro-bind "/etc/hosts")
-        (runtime-deep-ro-bind "/etc/nsswitch.conf")
-        (bind-pkg "/etc/resolv.conf" staticResolvConf)
-        (runtime-deep-ro-bind "/etc/ssl")
-        (write-text "/etc/hostname" "${state.hostname}\n")
-        (unsafe-add-raw-args "--hostname ${escape state.hostname}")
-      ]
-        state;
-    };
-  };
-  jailed-opencode = jail "jailed-opencode" pkgs.opencode (with jail.combinators; [
-    my-network
-    time-zone
+  jail = inputs.jail-nix.lib.init pkgs;
+  jailTools = with pkgs; [
+    bashInteractive
+    curl
+    diffutils
+    fd
+    findutils
+    gawk
+    git
+    gnugrep
+    gnused
+    gnutar
+    gzip
+    jq
+    less
+    patch
+    ripgrep
+    tree
+    unzip
+    which
+    yq
+  ];
+  commonAgentJail = name: with jail.combinators; [
+    network
     no-new-session
     mount-cwd
-    (readonly (noescape "~/.config/git"))
-    (readwrite (noescape "~/.config/opencode"))
-    (add-pkg-deps (with pkgs; [ git ripgrep bashInteractive curl jq yq ]))
-  ]);
+    (ro-bind "${pkgs.coreutils}/bin/env" "/usr/bin/env")
+    (set-env "SHELL" "${pkgs.bashInteractive}/bin/bash")
+    (set-env "SSL_CERT_FILE" "/etc/ssl/certs/ca-certificates.crt")
+    (set-env "NIX_SSL_CERT_FILE" "/etc/ssl/certs/ca-certificates.crt")
+    (set-env "REQUESTS_CA_BUNDLE" "/etc/ssl/certs/ca-certificates.crt")
+    (try-fwd-env "COLORTERM")
+    (add-runtime ''
+      if [ "$PWD" = "$HOME" ] || [ "$PWD" = "/" ]; then
+        echo "${name}: refusing to run from $PWD; cd into a project directory first" >&2
+        exit 1
+      fi
+    '')
+    (runtime-deep-ro-bind (noescape "~/.config/git"))
+    (add-pkg-deps jailTools)
+  ];
+  antigravity-cli = inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli;
+  jailed-opencode = jail "jailed-opencode" pkgs.opencode (
+    commonAgentJail "jailed-opencode"
+    ++ (with jail.combinators; [
+      (add-runtime "mkdir -p ~/.config/opencode")
+      (readwrite (noescape "~/.config/opencode"))
+    ])
+  );
+  jailed-agy = jail "jailed-agy" antigravity-cli (
+    commonAgentJail "jailed-agy"
+    ++ (with jail.combinators; [
+      (add-runtime ''
+        mkdir -p ~/.gemini/antigravity-cli
+        LINK_CUR=~/.gemini/antigravity-cli/settings.json
+        while [ -L "$LINK_CUR" ]; do
+          LINK_NEXT=$(readlink "$LINK_CUR")
+          if [[ "$LINK_NEXT" == /nix/store/* ]] && [ -e "$LINK_NEXT" ]; then
+            RUNTIME_ARGS+=(--ro-bind "$LINK_NEXT" "$LINK_NEXT")
+            LINK_CUR="$LINK_NEXT"
+          else
+            break
+          fi
+        done
+      '')
+      (readwrite (noescape "~/.gemini/antigravity-cli"))
+      (set-argv [
+        "--settings"
+        (builtins.toJSON { enableTerminalSandbox = false; })
+        (noescape "\"$@\"")
+      ])
+    ])
+  );
   plymouthFonts = pkgs.runCommand "plymouth-fonts" { } ''
     mkdir -p $out
     cp ${pkgs.noto-fonts}/share/fonts/noto/NotoSans.ttf $out/
@@ -334,6 +376,7 @@ in
         "dialout" # For Arduino / Esp32 access through tty
       ];
       packages = with pkgs; [
+        jailed-agy
         jailed-opencode
       ];
       shell = pkgs.zsh;
