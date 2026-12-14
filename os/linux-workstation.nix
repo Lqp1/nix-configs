@@ -22,6 +22,7 @@ let
     gzip
     jq
     less
+    nix
     patch
     ripgrep
     tree
@@ -33,6 +34,10 @@ let
     network
     no-new-session
     mount-cwd
+    (ro-bind "/nix/store" "/nix/store")
+    (ro-bind "/nix/var/nix/daemon-socket" "/nix/var/nix/daemon-socket")
+    (runtime-deep-ro-bind "/etc/nix")
+    (set-env "NIX_REMOTE" "daemon")
     (ro-bind "${pkgs.coreutils}/bin/env" "/usr/bin/env")
     (set-env "SHELL" "${pkgs.bashInteractive}/bin/bash")
     (set-env "SSL_CERT_FILE" "/etc/ssl/certs/ca-certificates.crt")
