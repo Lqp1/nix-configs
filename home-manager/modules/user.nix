@@ -9,9 +9,18 @@
       "application/pdf" = [ "org.gnome.Evince.desktop" ];
       "image/jpeg" = [ "org.xfce.ristretto.desktop" ];
       "image/png" = [ "org.xfce.ristretto.desktop" ];
+      "text/plain" = [ "nvim.desktop" ];
     };
     associations.added = {
       "image/jpeg" = [ "org.gnome.gThumb.desktop" ];
+    };
+  };
+
+  # Default terminal for Terminal=true .desktop entries (used by GLib/GIO, Thunar, portals)
+  xdg.terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    enable = true;
+    settings = {
+      default = [ "kitty.desktop" ];
     };
   };
 
