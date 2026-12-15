@@ -1,6 +1,8 @@
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 
 let
+  inherit (inputs.sofka.packages.${pkgs.stdenv.hostPlatform.system}) sofka;
+
   gdk = pkgs.google-cloud-sdk.withExtraComponents (with pkgs.google-cloud-sdk.components; [
     gke-gcloud-auth-plugin
   ]);
@@ -14,6 +16,7 @@ in
 {
   home.packages = with pkgs; [
     unstable.k9s
+    sofka
     krew
     unstable.kubectl
     unstable.kubectl-tree

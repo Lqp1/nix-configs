@@ -17,6 +17,9 @@
     smount.url = "github:lqp1/smount/main";
     smount.inputs.nixpkgs.follows = "nixpkgs";
 
+    sofka.url = "github:nklmilojevic/sofka";
+    sofka.inputs.nixpkgs.follows = "nixpkgs";
+
     nixos-needsreboot.url = "git+https://codeberg.org/Mynacol/nixos-needsreboot.git";
     nixos-needsreboot.inputs.nixpkgs.follows = "nixpkgs";
 
