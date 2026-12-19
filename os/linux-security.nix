@@ -78,6 +78,7 @@ in
     }
   ];
 
+  networking.nftables.enable = true;
   networking.firewall.enable = true;
   services.avahi.enable = false;
   services.clamav.daemon = {
