@@ -33,7 +33,7 @@ macOS (nix-darwin)    -> Darwin Base               -> Base
   ```
 * **macOS (nix-darwin)**:
   ```bash
-  darwin-rebuild switch --flake .
+  sudo darwin-rebuild switch --flake .
   ```
 
 ### Maintenance
@@ -57,13 +57,12 @@ macOS (nix-darwin)    -> Darwin Base               -> Base
 
 Laptop configurations include a declarative **`Powersave`** specialisation for maximum battery runtime and silent operation (disables CPU turbo boost, tunes power policies, and enables diagnostic `debugfs`):
 
-* **Switch live (no reboot)**:
+* **Switch live (no reboot)** (via `scripts/specialisation`):
   ```bash
-  run0 /run/current-system/specialisation/Powersave/bin/switch-to-configuration test
-  ```
-* **Switch back to default live**:
-  ```bash
-  run0 /run/current-system/bin/switch-to-configuration test
+  scripts/specialisation Powersave
+  scripts/specialisation default
+  scripts/specialisation toggle
+  scripts/specialisation status
   ```
 * **Boot directly into Powersave**:
   Press <kbd>Space</kbd> or <kbd>Esc</kbd> at the `systemd-boot` menu and select `NixOS (Powersave)`.
@@ -93,7 +92,7 @@ Laptop configurations include a declarative **`Powersave`** specialisation for m
 1. Install Nix.
 2. Clone repository and run the installer switch:
    ```bash
-   nix run nix-darwin -- switch --flake .#<hostname>
+   sudo nix run nix-darwin -- switch --flake .#<hostname>
    ```
 
 ---
