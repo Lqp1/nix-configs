@@ -1,5 +1,5 @@
 # Security hardening for Darwin workstations
-{ ... }:
+_:
 {
   security.pam.services.sudo_local.touchIdAuth = true;
   system.defaults.loginwindow.GuestEnabled = false;

@@ -5,8 +5,10 @@ import sys
 import os
 
 if len(sys.argv) > 1 and sys.argv[1] == 'left':
-    os.system("dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify " \
-    "/org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause")
+    os.system(
+        "dbus-send --print-reply --dest=org.mpris.MediaPlayer2.spotify "
+        "/org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player.PlayPause"
+    )
     sys.exit(0)
 
 

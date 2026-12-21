@@ -18,6 +18,6 @@ esac
 
 ${PLATFORM}-rebuild build --flake . 2>&1 | nom
 DIFF_RESULT=$(mktemp -d)/$(cat result/${PLATFORM}-version).diff
-nix-diff --color=always /run/current-system result > $DIFF_RESULT
+nix-diff --color=always /run/current-system result > "$DIFF_RESULT"
 echo "Derivation diff in: $DIFF_RESULT"
 nvd diff /run/current-system result

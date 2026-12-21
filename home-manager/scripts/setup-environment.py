@@ -2,12 +2,13 @@
 import argparse
 import os
 import subprocess
-import shutil
 import sys
 import xml.etree.ElementTree as ET
 
+
 def log(module, msg):
     print(f"[{module}] {msg}", file=sys.stderr)
+
 
 def main():
     parser = argparse.ArgumentParser(description="Bootstrap user environment")
@@ -59,7 +60,7 @@ def main():
     # 4. Neovim symlink
     nvim_config = os.path.join(home, ".config/nvim")
     lazyvim_target = os.path.join(repo_dir, "lazyvim-config")
-    
+
     if os.path.exists(nvim_config) or os.path.islink(nvim_config):
         # Check where it points if it's a symlink
         if os.path.islink(nvim_config):
@@ -115,6 +116,7 @@ def main():
         log("veracrypt", "VeraCrypt configuration not found (skipping).")
 
     print("=== Environment Setup Complete ===\n", file=sys.stderr)
+
 
 if __name__ == "__main__":
     main()

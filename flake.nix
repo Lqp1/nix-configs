@@ -125,10 +125,17 @@
       {
         formatter = pkgs.nixpkgs-fmt;
 
+        checks = import ./checks.nix {
+          inherit self inputs pkgs system;
+          inherit (nixpkgs) lib;
+        };
+
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             deadnix
             omnix
+            shellcheck
+            statix
           ];
 
           shellHook = ''
