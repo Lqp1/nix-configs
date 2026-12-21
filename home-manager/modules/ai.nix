@@ -1,4 +1,9 @@
-{ pkgs, inputs, ... }:
+{
+  config,
+  pkgs,
+  inputs,
+  ...
+}:
 
 {
   home.packages = [
@@ -12,10 +17,20 @@
       allowNonWorkspaceAccess = false;
       artifactReviewPolicy = "asks-for-review";
       colorScheme = "solarized dark";
+      usageIndicators = [
+        "context"
+        "quota"
+        "reset"
+      ];
       permissions = {
         allow = [
           "command(git status)"
           "command(git diff)"
+          "read_file(/nix/store)"
+          "read_file(/nix/var/nix/profiles)"
+          "read_file(/run/current-system)"
+          "read_file(${config.home.homeDirectory}/.nix-profile)"
+          "read_file(${config.home.homeDirectory}/.local/state/nix/profiles)"
         ];
       };
     };
