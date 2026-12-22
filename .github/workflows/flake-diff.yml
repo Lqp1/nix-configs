@@ -219,11 +219,10 @@ jobs:
               out.write(body)
           PYEOF
 
-          printf '%s\n' "$PR_NUMBER" > "$ARTIFACT_DIR/pr_number.txt"
           cat "$ARTIFACT_DIR/comment.md" >> "$GITHUB_STEP_SUMMARY"
 
           mkdir -p flake-diff-artifact
-          cp "$ARTIFACT_DIR/comment.md" "$ARTIFACT_DIR/pr_number.txt" flake-diff-artifact/
+          cp "$ARTIFACT_DIR/comment.md" flake-diff-artifact/
           echo "has_diff=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload flake diff artifact

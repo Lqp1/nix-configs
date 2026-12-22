@@ -32,12 +32,8 @@ jobs:
           fi
 
           PR_NUMBER="${EVENT_PR_NUMBER:-}"
-          if [ -z "$PR_NUMBER" ] && [ -f diff-artifact/pr_number.txt ]; then
-            PR_NUMBER=$(tr -d '[:space:]' < diff-artifact/pr_number.txt)
-          fi
-
           if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
-            echo "Invalid or missing PR number: '${PR_NUMBER}'" >&2
+            echo "Invalid or missing workflow-run PR number: '${PR_NUMBER}'" >&2
             exit 1
           fi
 
