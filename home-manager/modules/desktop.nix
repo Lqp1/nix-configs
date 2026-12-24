@@ -108,6 +108,7 @@ in
       mouse_hide_wait = 5;
       click_interval = "0.5";
       select_by_word_characters = ":@-./_~?&=%+#";
+      strip_trailing_spaces = "smart";
       open_url_with = "default";
       allow_hyperlinks = "ask";
       notify_on_cmd_finish = "unfocused 10.0 notify";

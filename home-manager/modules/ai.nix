@@ -16,6 +16,8 @@
       allowNonWorkspaceAccess = false;
       artifactReviewPolicy = "asks-for-review";
       colorScheme = "solarized dark";
+      altScreenMode = "always";
+      copyOnSelect = true;
       usageIndicators = [
         "context"
         "quota"
