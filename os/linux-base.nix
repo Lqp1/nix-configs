@@ -76,7 +76,13 @@ in
 
     services.acpid.enable = true;
 
-    virtualisation.docker.enable = true;
+    virtualisation.docker = {
+      enable = false;
+      rootless = {
+        enable = true;
+        setSocketVariable = true;
+      };
+    };
 
     networking.networkmanager = {
       enable = true;
