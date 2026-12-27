@@ -2,22 +2,65 @@
 #!nix-shell -i bash -p nix-diff nix-output-monitor nvd
 set -euo pipefail
 
-test -d result && rm ./result
-case "$(uname -s)" in
-    Darwin)
-        PLATFORM=darwin
-        ;;
-    Linux)
-        PLATFORM=nixos
-        ;;
+RUN_NIX_DIFF=false
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Build the system flake configuration and display package changes with nvd.
+
+Options:
+  -d, --nix-diff    Also run nix-diff (derivation diff) and save output to a temp file
+  -h, --help        Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -d|--nix-diff)
+      RUN_NIX_DIFF=true
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
     *)
-        echo "Unsupported OS"
-        exit 1
-        ;;
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+case "$(uname -s)" in
+  Darwin)
+    PLATFORM=darwin
+    ;;
+  Linux)
+    PLATFORM=nixos
+    ;;
+  *)
+    echo "Unsupported OS: $(uname -s)" >&2
+    exit 1
+    ;;
 esac
 
-${PLATFORM}-rebuild build --flake . 2>&1 | nom
-DIFF_RESULT=$(mktemp -d)/$(cat result/${PLATFORM}-version).diff
-nix-diff --color=always /run/current-system result > "$DIFF_RESULT"
-echo "Derivation diff in: $DIFF_RESULT"
-nvd diff /run/current-system result
+rm -f ./result
+"${PLATFORM}-rebuild" build --flake . 2>&1 | nom
+
+nvd diff /run/current-system ./result
+
+if [[ "$RUN_NIX_DIFF" == true ]]; then
+  echo "Running nix-diff..."
+  VERSION=$(cat "result/${PLATFORM}-version" 2>/dev/null || echo "system")
+  DIFF_DIR=$(mktemp -d)
+  DIFF_RESULT="${DIFF_DIR}/${VERSION}.diff"
+  if nix-diff --color=always --skip-already-compared /run/current-system ./result > "$DIFF_RESULT"; then
+    echo "Derivation diff in: $DIFF_RESULT"
+  else
+    echo "Warning: nix-diff failed (missing derivation or incompatible store paths)" >&2
+    rm -rf "$DIFF_DIR"
+  fi
+fi
