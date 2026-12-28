@@ -104,6 +104,8 @@ To build and launch a headless test VM in QEMU:
 nix run .#vmImage
 ```
 
+The disk image is stored at `~/.local/state/nix-configs/nixos.qcow2` (or under `$XDG_STATE_HOME`). Override it with `NIX_DISK_IMAGE=/path/to/disk.qcow2`; delete the file to start from a fresh VM.
+
 Connect to the running VM via SSH (password: `admin`):
 ```bash
 ssh localhost -o StrictHostKeyChecking=no -p 2222 -l admin

@@ -112,6 +112,19 @@
           "-cpu host"
         ];
       };
+
+      # Wraps the run-vm script so the disk image lands outside the current
+      # directory. NIX_DISK_IMAGE still overrides the location.
+      mkVmRunner = nixos:
+        let
+          inherit (nixos.config.system) name build;
+          hostPkgs = nixos.config.virtualisation.host.pkgs;
+        in
+        hostPkgs.writeShellScriptBin "run-test-vm" ''
+          export NIX_DISK_IMAGE="''${NIX_DISK_IMAGE:-''${XDG_STATE_HOME:-$HOME/.local/state}/nix-configs/${name}.qcow2}"
+          mkdir -p "$(dirname "$NIX_DISK_IMAGE")"
+          exec ${build.vm}/bin/run-${name}-vm "$@"
+        '';
     in
     flake-utils.lib.eachDefaultSystem
       (system:
@@ -184,7 +197,7 @@
         };
       };
 
-      packages.x86_64-linux.vmImage = self.nixosConfigurations.test-vm.config.system.build.vm;
-      packages.aarch64-darwin.vmImage = self.nixosConfigurations.test-vm-darwin.config.system.build.vm;
+      packages.x86_64-linux.vmImage = mkVmRunner self.nixosConfigurations.test-vm;
+      packages.aarch64-darwin.vmImage = mkVmRunner self.nixosConfigurations.test-vm-darwin;
     };
 }

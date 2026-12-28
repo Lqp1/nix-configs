@@ -34,7 +34,7 @@
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
   };
-  environment.variables.TERMINAL = [ "kitty" ];
+  environment.variables.TERMINAL = "kitty";
   networking.hostName = "thomas-x1gen9";
   networking.useDHCP = lib.mkDefault true;
 
