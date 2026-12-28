@@ -64,19 +64,7 @@ let
   jailed-agy = jail "jailed-agy" antigravity-cli (
     commonAgentJail "jailed-agy"
     ++ (with jail.combinators; [
-      (add-runtime ''
-        mkdir -p ~/.gemini/antigravity-cli
-        LINK_CUR=~/.gemini/antigravity-cli/settings.json
-        while [ -L "$LINK_CUR" ]; do
-          LINK_NEXT=$(readlink "$LINK_CUR")
-          if [[ "$LINK_NEXT" == /nix/store/* ]] && [ -e "$LINK_NEXT" ]; then
-            RUNTIME_ARGS+=(--ro-bind "$LINK_NEXT" "$LINK_NEXT")
-            LINK_CUR="$LINK_NEXT"
-          else
-            break
-          fi
-        done
-      '')
+      (add-runtime "mkdir -p ~/.gemini/antigravity-cli")
       (readwrite (noescape "~/.gemini/antigravity-cli"))
       (set-argv [
         "--settings"
