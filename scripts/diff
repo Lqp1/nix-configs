@@ -54,7 +54,9 @@ nvd diff /run/current-system ./result
 
 if [[ "$RUN_NIX_DIFF" == true ]]; then
   echo "Running nix-diff..."
-  VERSION=$(cat "result/${PLATFORM}-version" 2>/dev/null || echo "system")
+  RAW_VERSION=$(cat "result/${PLATFORM}-version" 2>/dev/null || echo "system")
+  VERSION=$(printf '%s' "$RAW_VERSION" | tr -cd 'A-Za-z0-9._-')
+  VERSION=${VERSION:-system}
   DIFF_DIR=$(mktemp -d)
   DIFF_RESULT="${DIFF_DIR}/${VERSION}.diff"
   if nix-diff --color=always --skip-already-compared /run/current-system ./result > "$DIFF_RESULT"; then

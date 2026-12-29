@@ -117,6 +117,10 @@ jobs:
           while IFS=$'\t' read -r action input; do
             [ -z "${input:-}" ] && continue
             [ "$action" != "~" ] && continue
+            if ! [[ "$input" =~ ^[A-Za-z0-9._-]+$ ]]; then
+              echo "Skipping flake input with unsafe name: '${input}'" >&2
+              continue
+            fi
 
             is_upstream=false
             for u in $UPSTREAM_INPUTS; do

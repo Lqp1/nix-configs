@@ -64,8 +64,12 @@ let
   jailed-agy = jail "jailed-agy" antigravity-cli (
     commonAgentJail "jailed-agy"
     ++ (with jail.combinators; [
-      (add-runtime "mkdir -p ~/.gemini/antigravity-cli")
-      (readwrite (noescape "~/.gemini/antigravity-cli"))
+      (add-runtime "mkdir -p ~/.local/state/jailed-agy && chmod 0700 ~/.local/state/jailed-agy")
+      (rw-bind (noescape "~/.local/state/jailed-agy") (noescape "~/.gemini/antigravity-cli"))
+      (ro-bind
+        "${config.home-manager.users.thomas.home.file.".gemini/antigravity-cli/settings.json".source}"
+        (noescape "~/.gemini/antigravity-cli/settings.json")
+      )
       (set-argv [
         "--settings"
         (builtins.toJSON { enableTerminalSandbox = false; })

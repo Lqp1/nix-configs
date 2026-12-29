@@ -7,7 +7,7 @@
       cores = 2;
       diskSize = 20 * 1024;
       memorySize = 2048;
-      forwardPorts = [{ from = "host"; host.port = 2222; guest.port = 22; }];
+      forwardPorts = [{ from = "host"; host.address = "127.0.0.1"; host.port = 2222; guest.port = 22; }];
       graphics = false;
     };
 

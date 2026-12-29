@@ -121,8 +121,10 @@
           hostPkgs = nixos.config.virtualisation.host.pkgs;
         in
         hostPkgs.writeShellScriptBin "run-test-vm" ''
+          set -euo pipefail
+          umask 077
           export NIX_DISK_IMAGE="''${NIX_DISK_IMAGE:-''${XDG_STATE_HOME:-$HOME/.local/state}/nix-configs/${name}.qcow2}"
-          mkdir -p "$(dirname "$NIX_DISK_IMAGE")"
+          ${hostPkgs.coreutils}/bin/mkdir -p "$(${hostPkgs.coreutils}/bin/dirname "$NIX_DISK_IMAGE")"
           exec ${build.vm}/bin/run-${name}-vm "$@"
         '';
     in

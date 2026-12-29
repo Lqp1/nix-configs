@@ -37,17 +37,21 @@ jobs:
             exit 1
           fi
 
-          if [ ! -s diff-artifact/comment.md ]; then
-            echo "Empty comment.md; skipping."
+          if [ ! -f diff-artifact/comment.md ] || [ -L diff-artifact/comment.md ] || [ ! -s diff-artifact/comment.md ]; then
+            echo "Missing, invalid, or empty comment.md; skipping."
             exit 0
           fi
 
           COMMENT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
             --paginate \
-            --jq '.[] | select(.user.type == "Bot" and (.body | contains("<!-- flake-diff-comment -->"))) | .id' \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- flake-diff-comment -->"))) | .id' \
             | head -n1 || true)
 
           if [ -n "$COMMENT_ID" ]; then
+            if ! [[ "$COMMENT_ID" =~ ^[0-9]+$ ]]; then
+              echo "Invalid comment ID: '${COMMENT_ID}'" >&2
+              exit 1
+            fi
             jq -Rs '{body: .}' diff-artifact/comment.md \
               | gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" --input - > /dev/null
             echo "Updated existing comment #${COMMENT_ID} on PR #${PR_NUMBER}."

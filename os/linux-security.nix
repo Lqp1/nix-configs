@@ -140,8 +140,8 @@ in
   };
 
   boot.blacklistedKernelModules = disabledModules;
-  environment.etc."modprobe.d/disable-unneeded-kmodules.conf".text =
-    lib.concatMapStringsSep "\n" (m: "install ${m} ${pkgs.coreutils}/bin/false") disabledModules + "\n";
+  boot.extraModprobeConfig =
+    lib.concatMapStringsSep "\n" (m: "install ${m} ${pkgs.coreutils}/bin/false") disabledModules;
 
   boot.kernelParams = [
     "slab_nomerge"
