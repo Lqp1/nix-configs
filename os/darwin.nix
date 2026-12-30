@@ -260,6 +260,12 @@ in
         darwin-builder.memorySize = 8 * 1024;
         cores = 4;
       };
+      # All QEMU SLiRP NAT connections arrive from one source IP; rapid bursts
+      # from nix-daemon can hit OpenSSH's default MaxStartups / PerSourcePenalties.
+      services.openssh.settings = {
+        MaxStartups = "100:30:200";
+        PerSourcePenalties = "no";
+      };
     };
   };
   # linux-builder talks to the daemon as a trusted user.

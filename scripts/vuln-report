@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+OUTDIR=".flakevuln"
+TARGET=""
+BUILD=true
+FLAKEVULN_REF="${FLAKEVULN_REF:-github:tiiuae/flakevuln}"
+EXTRA_ARGS=()
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [OPTIONS] [-- FLAKEVULN_ARGS...]
+
+Build the current host's system derivation and generate a flakevuln report.
+
+Options:
+  -t, --target ATTR   Flake output attribute to scan (overrides auto-detection)
+  -o, --outdir DIR    Output directory for findings and reports (default: .flakevuln)
+      --no-build      Skip the explicit 'nix build' step before running flakevuln
+  -h, --help          Show this help message
+
+Environment:
+  FLAKEVULN_REF       Flake ref for flakevuln (default: github:tiiuae/flakevuln)
+
+Examples:
+  $(basename "$0")
+  $(basename "$0") --target nixosConfigurations.test-vm-darwin.config.system.build.toplevel
+  $(basename "$0") -- --unstable-ref github:NixOS/nixpkgs/nixos-unstable
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -t|--target)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: $1 requires an argument" >&2
+        exit 1
+      fi
+      TARGET="$2"
+      shift 2
+      ;;
+    -o|--outdir)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: $1 requires an argument" >&2
+        exit 1
+      fi
+      OUTDIR="$2"
+      shift 2
+      ;;
+    --no-build)
+      BUILD=false
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      EXTRA_ARGS+=("$@")
+      break
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ ! -f flake.nix || ! -f flake.lock ]]; then
+  echo "Error: Must be run from the repo root (directory containing flake.nix and flake.lock)" >&2
+  exit 1
+fi
+
+if [[ -z "$TARGET" ]]; then
+  case "$(uname -s)" in
+    Darwin)
+      HOST="$(scutil --get LocalHostName 2>/dev/null || hostname -s)"
+      TARGET="darwinConfigurations.${HOST}.system"
+      ;;
+    Linux)
+      HOST="$(hostname -s 2>/dev/null || uname -n)"
+      TARGET="nixosConfigurations.${HOST}.config.system.build.toplevel"
+      ;;
+    *)
+      echo "Error: Unsupported OS: $(uname -s)" >&2
+      exit 1
+      ;;
+  esac
+fi
+
+echo "Target: ${TARGET}"
+echo "Output: ${OUTDIR}"
+
+if [[ "$BUILD" == true ]]; then
+  echo "Building .#${TARGET}..."
+  nix build --no-link ".#${TARGET}"
+fi
+
+echo "Running flakevuln (${FLAKEVULN_REF})..."
+if [[ "${#EXTRA_ARGS[@]}" -gt 0 ]]; then
+  nix run "$FLAKEVULN_REF" -- local -f . -o "$OUTDIR" "${EXTRA_ARGS[@]}" "$TARGET"
+else
+  nix run "$FLAKEVULN_REF" -- local -f . -o "$OUTDIR" "$TARGET"
+fi
+
+if [[ -f "${OUTDIR}/report/README.md" ]]; then
+  echo "Report ready: ${OUTDIR}/report/README.md"
+fi
