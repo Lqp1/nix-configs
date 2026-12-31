@@ -15,7 +15,6 @@ let
 in
 {
   home.packages = with pkgs; [
-    unstable.k9s
     sofka
     krew
     unstable.kubectl
@@ -31,4 +30,10 @@ in
     helm-ls
     gdk
   ];
+
+  programs.k9s = {
+    enable = true;
+    package = pkgs.unstable.k9s;
+    settings.k9s.skipLatestRevCheck = true;
+  };
 }

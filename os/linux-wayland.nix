@@ -71,6 +71,10 @@
           icon-theme = "Papirus-Dark";
           color-scheme = "prefer-dark";
         };
+        "org/gnome/desktop/privacy" = {
+          report-technical-problems = false;
+          send-software-usage-stats = false;
+        };
       };
     }
   ];

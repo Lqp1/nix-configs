@@ -112,6 +112,7 @@ in
       open_url_with = "default";
       allow_hyperlinks = "ask";
       notify_on_cmd_finish = "unfocused 10.0 notify";
+      update_check_interval = 0;
 
       mark1_background = "gray";
       mark2_background = "orange";
@@ -445,6 +446,13 @@ in
     '';
     gtk4.extraConfig = {
       gtk-key-theme-name = "Emacs";
+    };
+  };
+
+  dconf.settings = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    "org/gnome/desktop/privacy" = {
+      report-technical-problems = false;
+      send-software-usage-stats = false;
     };
   };
 

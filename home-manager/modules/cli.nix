@@ -48,14 +48,12 @@ in
     bc
     btop
     dfc
-    go
     gopls
     htop
     httpie
     iftop
     jnv
     jq
-    lazygit
     mdcat
     moreutils
     my-python
@@ -75,6 +73,16 @@ in
     yazi
     yq
   ] ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ ccze ]);
+
+  programs.go = {
+    enable = true;
+    telemetry.mode = "off";
+  };
+
+  programs.lazygit = {
+    enable = true;
+    settings.update.method = "never";
+  };
 
   programs.bat = {
     enable = true;
